@@ -1,0 +1,5 @@
+cryptography==3.4.8
+pytest
+tox==3.28.0
+deptree
+pyinstaller
