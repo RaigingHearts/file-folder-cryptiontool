@@ -24,14 +24,14 @@ if PROJECT_ROOT not in sys.path:
 
 # 自作モジュールのインポート (isort のルールに従い、標準ライブラリ、サードパーティ、自作モジュール の順に配置)
 import appconfig
-import crypt_handler
+import crypt_filefolder
+import crypt_text
 from modules import (appsettings, asynctasks, datahandler, fileoperations,
                      loggerconfig, logmessages, notifications,
                      secure_settingsmanager, securedata, settingsmanager)
 
 # logger_config から log_message を直接取得
 log_message = logmessages._get_logmessages_log_handling()
-
 
 class Application(tk.Tk):
     """
@@ -159,7 +159,7 @@ class Application(tk.Tk):
         tk.Label(key_frame_file, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.file_key_method_menu = ttk.OptionMenu(
             key_frame_file, self.file_key_method, self.file_key_method.get(),
-            *appconfig.FIFO_KEYMETHODS.values(),
+            *appconfig.FIFO_KEYMETHODS.keys(),
             command=self._on_file_key_method_changed
         )
         self.file_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -192,7 +192,7 @@ class Application(tk.Tk):
         tk.Label(key_frame_text, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.text_key_method_menu = ttk.OptionMenu(
             key_frame_text, self.text_key_method, self.text_key_method.get(),
-            *appconfig.TEXT_KEYMETHODS.values(),
+            *appconfig.TEXT_KEYMETHODS.keys(),
             command=self._on_text_key_method_changed
         )
         self.text_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -249,7 +249,7 @@ class Application(tk.Tk):
         ファイル/フォルダ処理のキー生成方式が変更されたときの処理。
         パスワード入力フィールドの表示を制御し、RSA利用時の注意喚起を行う。
         """
-        selected_method_key = next((k for k, v in appconfig.FIFO_KEYMETHODS.items() if v == selected_method_display_name), None)
+        selected_method_key = appconfig.FIFO_KEYMETHODS.get(selected_method_display_name)
         
         if selected_method_key == "password":
             self.file_password_label.pack(side=tk.LEFT, padx=(0, 5))
@@ -258,7 +258,7 @@ class Application(tk.Tk):
             self.file_password_label.pack_forget()
             self.file_password_entry.pack_forget()
         
-        if selected_method_key == "public_key":
+        if selected_method_key == "RSA":
             notifications.show_warning(
                 "注意: 公開鍵暗号 (RSA)",
                 "公開鍵暗号（RSA）は短いデータ（例: 暗号化キー）の暗号化には適していますが、大容量ファイルの直接的な暗号化には向いていません。\n通常は、AESキーをRSAで暗号化し、そのAESキーでファイルを暗号化するハイブリッド方式が推奨されます。",
@@ -271,7 +271,7 @@ class Application(tk.Tk):
         テキスト文章処理のキー生成方式が変更されたときの処理。
         パスワード入力フィールドの表示を制御し、RSA利用時の注意喚起を行う。
         """
-        selected_method_key = next((k for k, v in appconfig.TEXT_KEYMETHODS.items() if v == selected_method_display_name), None)
+        selected_method_key = appconfig.TEXT_KEYMETHODS.get(selected_method_display_name)
         
         if selected_method_key == "password":
             self.text_password_label.pack(side=tk.LEFT, padx=(0, 5))
@@ -280,7 +280,7 @@ class Application(tk.Tk):
             self.text_password_label.pack_forget()
             self.text_password_entry.pack_forget()
 
-        if selected_method_key == "public_key":
+        if selected_method_key == "RSA":
             notifications.show_warning(
                 "注意: 公開鍵暗号 (RSA)",
                 "公開鍵暗号（RSA）は短いテキストの暗号化には使用できますが、非常に長いテキストやバイナリデータの直接的な暗号化には向いていません。\nより大きなデータには、AESキーをRSAで暗号化し、そのAESキーでデータを暗号化するハイブリッド方式が推奨されます。",
@@ -379,21 +379,21 @@ class Application(tk.Tk):
         try:
             if mode == 'e':
                 if key_method == "password":
-                    crypt_handler.encrypt_file_with_password(output_file_path, password)
-                elif key_method == "key_file":
+                    crypt_filefolder.encrypt_file_with_password(output_file_path, password)
+                elif key_method == "AES":
                     # TODO: AESキーファイルを使った暗号化ロジックを実装
                     raise NotImplementedError("キーファイル事前生成型 (ファイル) は未実装です。")
-                elif key_method == "public_key":
+                elif key_method == "RSA":
                     # TODO: 公開鍵暗号化ロジックを実装 (ハイブリッド方式推奨)
                     raise NotImplementedError("公開鍵暗号型 (ファイル) は未実装です。")
                 log_message('info', f"ファイルを暗号化しました: {file_path} -> {output_file_path}")
             elif mode == 'd':
                 if key_method == "password":
-                    crypt_handler.decrypt_file_with_password(output_file_path, password)
-                elif key_method == "key_file":
+                    crypt_filefolder.decrypt_file_with_password(output_file_path, password)
+                elif key_method == "AES":
                     # TODO: AESキーファイルを使った復号化ロジックを実装
                     raise NotImplementedError("キーファイル事前生成型 (ファイル) は未実装です。")
-                elif key_method == "public_key":
+                elif key_method == "RSA":
                     # TODO: 秘密鍵復号化ロジックを実装 (ハイブリッド方式推奨)
                     raise NotImplementedError("公開鍵暗号型 (ファイル) は未実装です。")
                 log_message('info', f"ファイルを復号化しました: {file_path} -> {output_file_path}")
@@ -428,24 +428,24 @@ class Application(tk.Tk):
             try:
                 if mode == 'e':
                     if key_method == "password":
-                        crypt_handler.encrypt_file_with_password(file, password)
-                    elif key_method == "key_file":
+                        crypt_filefolder.encrypt_file_with_password(file, password)
+                    elif key_method == "AES":
                         # TODO: AESキーファイルを使った暗号化ロジックを実装
                         log_message('warning', f"キーファイル事前生成型 (ファイル) は未実装のためスキップ: {file}")
                         continue
-                    elif key_method == "public_key":
+                    elif key_method == "RSA":
                         # TODO: 公開鍵暗号化ロジックを実装
                         log_message('warning', f"公開鍵暗号型 (ファイル) は未実装のためスキップ: {file}")
                         continue
                     log_message('info', f"ファイルを暗号化しました: {file}")
                 elif mode == 'd':
                     if key_method == "password":
-                        crypt_handler.decrypt_file_with_password(file, password)
-                    elif key_method == "key_file":
+                        crypt_filefolder.decrypt_file_with_password(file, password)
+                    elif key_method == "AES":
                         # TODO: AESキーファイルを使った復号化ロジックを実装
                         log_message('warning', f"キーファイル事前生成型 (ファイル) は未実装のためスキップ: {file}")
                         continue
-                    elif key_method == "public_key":
+                    elif key_method == "RSA":
                         # TODO: 秘密鍵復号化ロジックを実装
                         log_message('warning', f"公開鍵暗号型 (ファイル) は未実装のためスキップ: {file}")
                         continue
@@ -483,22 +483,22 @@ class Application(tk.Tk):
             processed_text = ""
             if mode == 'e':
                 if selected_key_method_internal == "password":
-                    processed_text = crypt_handler.encrypt_text_with_password(input_text, password)
-                elif selected_key_method_internal == "key_file":
+                    processed_text = crypt_text.encrypt_text_with_password(input_text, password)
+                elif selected_key_method_internal == "AES":
                     # TODO: AESキーファイルを使ったテキスト暗号化ロジックを実装
                     raise NotImplementedError("キーファイル事前生成型 (テキスト) は未実装です。")
-                elif selected_key_method_internal == "public_key":
+                elif selected_key_method_internal == "RSA":
                     # TODO: RSA公開鍵を使ったテキスト暗号化ロジックを実装
                     raise NotImplementedError("公開鍵暗号型 (テキスト) は未実装です。")
                 
                 log_message('info', "テキストが暗号化されました。")
             elif mode == 'd':
                 if selected_key_method_internal == "password":
-                    processed_text = crypt_handler.decrypt_text_with_password(input_text, password)
-                elif selected_key_method_internal == "key_file":
+                    processed_text = crypt_text.decrypt_text_with_password(input_text, password)
+                elif selected_key_method_internal == "AES":
                     # TODO: AESキーファイルを使ったテキスト復号化ロジックを実装
                     raise NotImplementedError("キーファイル事前生成型 (テキスト) は未実装です。")
-                elif selected_key_method_internal == "public_key":
+                elif selected_key_method_internal == "RSA":
                     # TODO: RSA秘密鍵を使ったテキスト復号化ロジックを実装
                     raise NotImplementedError("公開鍵暗号型 (テキスト) は未実装です。")
 
