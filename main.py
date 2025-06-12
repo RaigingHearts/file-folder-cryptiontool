@@ -8,23 +8,23 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-import crypt_handler
-
 # プロジェクトルートをsys.pathに追加してモジュールをインポート可能にする
 # PyInstallerでビルドされる場合とスクリプトとして実行される場合の両方に対応
 if getattr(sys, 'frozen', False):
     # 実行ファイルのパスを基準にモジュールを探す（PyInstallerの場合）
     # .exeと同じ階層にmodulesがある場合を想定
-    project_root = os.path.dirname(sys.executable)
+    PROJECT_ROOT = os.path.dirname(sys.executable)
 else:
     # スクリプトのディレクトリを基準にモジュールを探す
-    project_root = os.path.dirname(os.path.abspath(__file__))
+    PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
+# PROJECT_ROOT がまだ sys.path に追加されていない場合のみ追加
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 # 自作モジュールのインポート (isort のルールに従い、標準ライブラリ、サードパーティ、自作モジュール の順に配置)
 import appconfig
+import crypt_handler
 from modules import (appsettings, asynctasks, datahandler, fileoperations,
                      loggerconfig, logmessages, notifications,
                      secure_settingsmanager, securedata, settingsmanager)
@@ -38,7 +38,6 @@ class Application(tk.Tk):
     ファイル・フォルダとテキスト文章の暗号化・復号化を行うTkinter GUIアプリケーション。
     DeepL翻訳風のUIをテキスト処理にのみ適用し、通知領域を分離する。
     """
-
     def __init__(self):
         """
         アプリケーションの初期化。
@@ -82,8 +81,8 @@ class Application(tk.Tk):
         if not os.path.exists(appconfig.APPDATA_DIRPATH):
             os.makedirs(appconfig.APPDATA_DIRPATH)
             log_message('info', f"Appdataディレクトリを作成しました: {appconfig.APPDATA_DIRPATH}")
-        else:
-            log_message('info', f"Appdataディレクトリは既に存在します: {appconfig.APPDATA_DIRPATH}")
+        # else:
+        #     log_message('info', f"Appdataディレクトリは既に存在します: {appconfig.APPDATA_DIRPATH}")
 
     def _load_settings(self):
         """

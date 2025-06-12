@@ -27,13 +27,13 @@ else: # スクリプトとして実行される場合
 
 # アプリケーションの基本情報
 # これらの値はアプリケーションごとに変更してください
-APPNAME = "FiFoCrTo" # アプリケーションの名称 保存ファイル名に使用するので日本語文字に注意
-APPTITLE = "File Folder Cryption Tool" # アプリケーションのタイトル名称
-APPVERSION = "1.0" # アプリケーションのバージョン
-APPAUTHOR = "Raiging Hearts" # アプリケーション制作者の署名 必要に応じて
-MAIL = "beraberatalk@gmail.com" # アプリケーション制作者のメールアドレスがあれば
-GITHUB = "Github未公開" # GitHubにリポジトリを公開していれば
-LICENSE = "LICENSE.txt" # このアプリケーションのライセンス情報（LICENSEテキストのファイルリンクなど）
+APPNAME = "FiFoCrTo"                    # アプリケーションの名称 保存ファイル名に使用するので日本語文字に注意
+APPTITLE = "File Folder Cryption Tool"  # アプリケーションのタイトル名称
+APPVERSION = "1.0"                      # アプリケーションのバージョン
+APPAUTHOR = "Raiging Hearts"            # アプリケーション制作者の署名 必要に応じて
+MAIL = "beraberatalk@gmail.com"         # アプリケーション制作者のメールアドレスがあれば
+GITHUB = "GitHub未公開"                 # GitHubにリポジトリを公開していれば
+LICENSE = "LICENSE.txt"                 # このアプリケーションのライセンス情報（LICENSEテキストのファイルリンクなど）
 # 以後基本などがあれば情報追加
 
 # アプリケーションデータの格納ディレクトリ
@@ -59,35 +59,47 @@ ENCRYPTIONKEY_FILEPATH = os.path.join(APPDATA_DIRPATH, ENCRYPTIONKEY_FILENAME)
 
 # ファイルの入力と出力の定義（ハードコーディングタイプ）
 # ベースディレクトリに入出力用のフォルダを利用者に用意させる想定
-INPUT_FILEPATH = os.path.join(BASE_DIRPATH, "input_file")
-OUTPUT_FILEPATH = os.path.join(BASE_DIRPATH, "output_file")
+INPUT_DIRPATH = os.path.join(BASE_DIRPATH, "input_file")
+OUTPUT_DIRPATH = os.path.join(BASE_DIRPATH, "output_file")
 # 他のパターンタイプも定義したいところ
 
+# 暗号化･復号化処理済みの出力フォルダ用サフィックス
 ENCRYPTED_SUFFIX = "_encrypt"
 DECRYPTED_SUFFIX = "_decrypt"
 
 # デフォルト設定値 (settingsmanager.pyで利用される場合の例)
 DEFAULT_SETTINGS = {
-    "last_target_path": "none",
-    "file_default_mode": "e",
-    "text_default_mode": "e",
-    "file_default_key_method": "password",
-    "text_default_key_method": "password",
+    "last_target_path": "none",              # 処理対象として指定していたフォルダのパス
+    "file_default_mode": "e",                # ファイル･フォルダのデフォルト処理モード
+    "text_default_mode": "e",                # テキスト文章のデフォルト処理モード
+    "file_default_key_method": "password",   # ファイル･フォルダ処理用のデフォルト暗号化形式
+    "text_default_key_method": "password",   # テキスト文章処理用のデフォルト暗号化形式
 }
 
 # セキュアデフォルト設定値 (secure_settingsmanager.pyで利用される場合の例)
 SECUREDEFAULT_SETTINGS = {
-    "secure_target": "set_value",
-    "secure_mode": "selected_mode",
-    "nowondefault": "maybe"
+    "saved_password": "none",   #デフォルトパスワード
+    "saved_AESkey": "none",     #デフォルトAESキー
+    "saved_RSAkey": "none",     #デフォルトRSAキー
+    "saved_PGPkey": "none",     #デフォルトPGPキー
 }
 
-# ファイル･フォルダキー生成方式
+# ファイル･フォルダ処理用キー生成方式の選択リスト
 FIFO_KEYMETHODS = {
-    
+    "パスワード暗号": "password",
+    "共通鍵暗号": "AES",
+    "公開鍵暗号": "RSA",
+    "PGP公開鍵暗号": "PGP",
+    "共通鍵と公開鍵(*1)": "AES_RSA",
+    "共通鍵とPGP公開鍵(*1)": "AES_PGP",
 }
 
-# テキストキー生成方式
+# テキスト処理用キー生成方式の選択リスト
 TEXT_KEYMETHODS = {
-    
+    "パスワード暗号": "password",
+    "共通鍵暗号": "AES",
+    "公開鍵暗号": "RSA",
+    "PGP公開鍵暗号": "PGP",
+    "共通鍵と公開鍵(*1)": "AES_RSA",
+    "共通鍵とPGP公開鍵(*1)": "AES_PGP",
 }

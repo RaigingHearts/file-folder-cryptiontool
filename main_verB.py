@@ -54,34 +54,34 @@ if PROJECT_ROOT not in sys.path:
 # 自作モジュールのインポート (isort のルールに従い、標準ライブラリ、サードパーティ、自作モジュール の順に配置)
 import appconfig
 import crypt_handler  # アプリケーション固有のサブスクリプト
-from modules import (  # appsettings, secure_settings_manager, datahandlerは必要に応じて追加
-    asynctasks, fileoperations, loggerconfig, notifications, securedata,
-    settingsmanager)
+from modules import (  # appsettings, secure_settingsmanager, datahandlerは必要に応じて追加
+    asynctasks, fileoperations, loggerconfig, logmessages, notifications,
+    securedata, settingsmanager)
 
 # logger_config から log_message を直接取得
-log_message = loggerconfig.log_message
+log_message = logmessages._get_logmessages_log_handling()
 
 
 class Application(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"{appconfig.APP_NAME} - {appconfig.APP_VERSION}")
+        self.title(f"{appconfig.APPNAME} - {appconfig.APPVERSION}")
         self.geometry("900x700") # ウィンドウサイズを調整
         self.option_add('*tearOff', tk.FALSE) # メニューのティアオフを無効にする
 
         self.target_path = tk.StringVar(value="") # ファイル/フォルダ処理用
         self.file_mode = tk.StringVar(value="e") # ファイル/フォルダ処理用モード
-        self.file_key_method = tk.StringVar(value=appconfig.DEFAULT_SETTINGS["default_key_method"]) # ファイル/フォルダ処理用キー方式
+        self.file_key_method = tk.StringVar(value=appconfig.DEFAULT_SETTINGS["file_default_key_method"]) # ファイル/フォルダ処理用キー方式
         self.password_input = tk.StringVar(value="") # パスワード入力用（ファイル・テキスト共通）
 
         self.text_mode = tk.StringVar(value="e") # テキスト処理用モード
-        self.text_key_method = tk.StringVar(value=appconfig.DEFAULT_SETTINGS["default_key_method"]) # テキスト処理用キー方式
+        self.text_key_method = tk.StringVar(value=appconfig.DEFAULT_SETTINGS["text_default_key_method"]) # テキスト処理用キー方式
 
-        self.settings_manager = settings_manager.SettingsManager(
-            appconfig.SETTINGS_FILE_PATH,
-            appconfig.DEFAULT_SETTINGS,
-            log_message
-        )
+        self.settings_manager = settingsmanager#.SettingsManager(
+        #     appconfig.SETTINGS_FILE_PATH,
+        #     appconfig.DEFAULT_SETTINGS,
+        #     log_message
+        # )
         self.settings = self.settings_manager.load_settings()
 
         self._setup_logging()
@@ -90,9 +90,9 @@ class Application(tk.Tk):
         self._setup_layout()
 
         # Appdataフォルダが存在しない場合は作成
-        if not os.path.exists(appconfig.APPDATA_DIR):
-            os.makedirs(appconfig.APPDATA_DIR)
-            log_message('info', f"Appdataディレクトリを作成しました: {appconfig.APPDATA_DIR}")
+        if not os.path.exists(appconfig.APPDATA_DIRPATH):
+            os.makedirs(appconfig.APPDATA_DIRPATH)
+            log_message('info', f"Appdataディレクトリを作成しました: {appconfig.APPDATA_DIRPATH}")
 
         self.protocol("WM_DELETE_WINDOW", self._on_closing) # ウィンドウクローズ時の処理
 
@@ -104,18 +104,24 @@ class Application(tk.Tk):
 
     def _load_initial_settings(self):
         """ロードされた設定をGUIウィジェットに反映する"""
+        # ファイル･フォルダ処理用
         self.target_path.set(self.settings.get("last_target_path", ""))
-        self.file_mode.set(self.settings.get("default_mode", "e"))
-        self.file_key_method.set(self.settings.get("default_key_method", "password"))
-        self.text_mode.set(self.settings.get("default_mode", "e")) # テキスト処理も同じデフォルトモードを初期値とする
-        self.text_key_method.set(self.settings.get("default_key_method", "password")) # テキスト処理も同じデフォルトキー方式を初期値とする
+        self.file_mode.set(self.settings.get("file_default_mode", "e"))
+        self.file_key_method.set(self.settings.get("file_default_key_method", "password"))
+        # テキスト文章処理用
+        self.text_mode.set(self.settings.get("text_default_mode", "e"))
+        self.text_key_method.set(self.settings.get("text_default_key_method", "password"))
         log_message('info', "初期設定をロードしました。")
 
     def _on_closing(self):
         """ウィンドウが閉じられるときの処理"""
+        # ファイル･フォルダ処理用
         self.settings["last_target_path"] = self.target_path.get()
-        self.settings["default_mode"] = self.file_mode.get() # ファイル処理のモードを保存
-        self.settings["default_key_method"] = self.file_key_method.get() # ファイル処理のキー方式を保存
+        self.settings["file_default_mode"] = self.file_mode.get()
+        self.settings["file_default_key_method"] = self.file_key_method.get()
+        # テキスト文章処理用
+        self.settings["text_default_mode"] = self.file_mode.get()
+        self.settings["text_default_key_method"] = self.file_key_method.get()
         self.settings_manager.save_settings(self.settings)
         log_message('info', "アプリケーションを閉じます。")
         self.destroy()
@@ -140,7 +146,7 @@ class Application(tk.Tk):
         tk.Label(key_method_frame_ff, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.file_key_method_menu = ttk.OptionMenu(
             key_method_frame_ff, self.file_key_method, self.file_key_method.get(),
-            *appconfig.KEY_DERIVATION_METHODS.values(),
+            *appconfig.FIFO_KEYMETHODS.values(),
             command=self._on_file_key_method_changed
         )
         self.file_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -173,7 +179,7 @@ class Application(tk.Tk):
         tk.Label(key_method_frame_txt, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.text_key_method_menu = ttk.OptionMenu(
             key_method_frame_txt, self.text_key_method, self.text_key_method.get(),
-            *appconfig.KEY_DERIVATION_METHODS.values(),
+            *appconfig.TEXT_KEYMETHODS.values(),
             command=self._on_text_key_method_changed
         )
         self.text_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -222,7 +228,7 @@ class Application(tk.Tk):
     def _on_file_key_method_changed(self, selected_method_display_name: str):
         """ファイル/フォルダ処理のキー生成方式が変更されたときの処理"""
         selected_method_key = next(
-            (k for k, v in appconfig.KEY_DERIVATION_METHODS.items() if v == selected_method_display_name), None
+            (k for k, v in appconfig.FIFO_KEYMETHODS.items() if v == selected_method_display_name), None
         )
         
         if selected_method_key == "password":
@@ -243,7 +249,7 @@ class Application(tk.Tk):
     def _on_text_key_method_changed(self, selected_method_display_name: str):
         """テキスト処理のキー生成方式が変更されたときの処理"""
         selected_method_key = next(
-            (k for k, v in appconfig.KEY_DERIVATION_METHODS.items() if v == selected_method_display_name), None
+            (k for k, v in appconfig.TEXT_KEYMETHODS.items() if v == selected_method_display_name), None
         )
         
         if selected_method_key == "password":
@@ -288,7 +294,7 @@ class Application(tk.Tk):
         password = self.password_input.get() # パスワードは共通で利用
 
         # 表示名から内部キー名に変換
-        selected_key_method_internal = next((k for k, v in appconfig.KEY_DERIVATION_METHODS.items() if v == key_method_display), None)
+        selected_key_method_internal = next((k for k, v in appconfig.FIFO_KEYMETHODS.items() if v == key_method_display), None)
         
         if not target:
             notifications.show_warning("入力エラー", "ファイルまたはディレクトリを選択してください。", parent=self)
@@ -356,9 +362,9 @@ class Application(tk.Tk):
         
         output_subdir_name = ""
         if mode == 'e':
-            output_subdir_name = base_name + appconfig.ENCRYPTED_SUBDIR_SUFFIX
+            output_subdir_name = base_name + appconfig.ENCRYPTED_SUFFIX
         elif mode == 'd':
-            output_subdir_name = base_name + appconfig.DECRYPTED_SUBDIR_SUFFIX
+            output_subdir_name = base_name + appconfig.DECRYPTED_SUFFIX
         else:
             raise ValueError("無効なモードです。")
 
@@ -406,9 +412,9 @@ class Application(tk.Tk):
 
         output_base_dir = ""
         if mode == 'e':
-            output_base_dir = directory_path + appconfig.ENCRYPTED_SUBDIR_SUFFIX
+            output_base_dir = directory_path + appconfig.ENCRYPTED_SUFFIX
         elif mode == 'd':
-            output_base_dir = directory_path + appconfig.DECRYPTED_SUBDIR_SUFFIX
+            output_base_dir = directory_path + appconfig.DECRYPTED_SUFFIX
         else:
             raise ValueError("無効なモードです。")
 
@@ -469,7 +475,7 @@ class Application(tk.Tk):
         password = self.password_input.get() # パスワードはファイル処理と共有
 
         # 表示名から内部キー名に変換
-        selected_key_method_internal = next((k for k, v in appconfig.KEY_DERIVATION_METHODS.items() if v == key_method_display), None)
+        selected_key_method_internal = next((k for k, v in appconfig.TEXT_KEYMETHODS.items() if v == key_method_display), None)
 
         if not input_text:
             notifications.show_warning("入力エラー", "テキストを入力してください。", parent=self)
