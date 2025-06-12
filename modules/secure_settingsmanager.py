@@ -31,17 +31,26 @@ import appconfig
 from modules import logmessages
 
 
-def check_appdata_path():
+def check_appdata_path() -> bool:
     """
     アプリケーションデータの格納ディレクトリが存在するか確認し、なければ作成する。
+    成功した場合はTrueを、失敗した場合はFalseを返す。
     """
     log_message = logmessages._get_logmessages_log_handling()
     # Appdataフォルダが存在しない場合は作成
     if not os.path.exists(appconfig.APPDATA_DIRPATH):
-        os.makedirs(appconfig.APPDATA_DIRPATH)
-        log_message('info', f"{appconfig.APPDATA_DIRNAME} を作成しました。")
+        try:
+            os.makedirs(appconfig.APPDATA_DIRPATH)
+            log_message('info', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' を作成しました。")
+            return True
+        except OSError as e:
+            log_message('error', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' の作成中にエラーが発生しました: {e}", exc_info=True)
+            return False
     else:
-        log_message('info', f"{appconfig.APPDATA_DIRNAME} はすでに存在します。")
+        # ディレクトリが存在する場合でもログを出すのは冗長なので、今回は削除。
+        # ログメッセージはテスト時に確認するため、機能的には不要。
+        # log_message('info', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' はすでに存在します。")
+        return True
 
 def save_secure_settings(securesettings: dict):
     """
@@ -51,7 +60,9 @@ def save_secure_settings(securesettings: dict):
         securesettings (dict): 保存するセキュアな設定データ。
     """
     log_message = logmessages._get_logmessages_log_handling()
-    check_appdata_path() # Appdataディレクトリの存在を確認
+    if not check_appdata_path(): # Appdataディレクトリの存在を確認
+        log_message('error', "アプリケーションデータディレクトリの作成に失敗したため、設定を保存できません。")
+        return
     try:
         with open(appconfig.SECURESETTINGS_FILEPATH, 'w', encoding='utf-8') as f:
             json.dump(securesettings, f, indent=4, ensure_ascii=False)
@@ -67,8 +78,7 @@ def load_secure_settings() -> dict:
         dict: 読み込まれたセキュアな設定データ、またはデフォルト設定。
     """
     log_message = logmessages._get_logmessages_log_handling()
-    check_appdata_path() # Appdataディレクトリの存在を確認
-    if not os.path.exists(appconfig.SECURESETTINGS_FILEPATH):
+    if not check_appdata_path():# Appdataディレクトリの存在を確認
         log_message('warning', f"セキュアな設定ファイル '{appconfig.SECURESETTINGS_FILENAME}' が見つかりません。デフォルト設定をロードします。")
         return appconfig.SECUREDEFAULT_SETTINGS.copy() # デフォルト設定のコピーを返す
     try:

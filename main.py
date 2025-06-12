@@ -64,7 +64,7 @@ class Application(tk.Tk):
         # アプリケーション設定を管理する辞書
         self.settings = appconfig.DEFAULT_SETTINGS.copy()
 
-        self._check_and_create_appdata_dir()
+        self.check_appdata_path()
         self._load_settings()
         self._create_widgets()
         self._setup_layout()
@@ -74,22 +74,32 @@ class Application(tk.Tk):
 
         log_message('info', "アプリケーションが起動しました。")
 
-    def _check_and_create_appdata_dir(self):
+    def check_appdata_path(self) -> bool:
         """
-        Appdataフォルダが存在しない場合は作成する。
+        アプリケーションデータの格納ディレクトリが存在するか確認し、なければ作成する。
+        成功した場合はTrueを、失敗した場合はFalseを返す。
         """
+        # Appdataフォルダが存在しない場合は作成
         if not os.path.exists(appconfig.APPDATA_DIRPATH):
-            os.makedirs(appconfig.APPDATA_DIRPATH)
-            log_message('info', f"Appdataディレクトリを作成しました: {appconfig.APPDATA_DIRPATH}")
-        # else:
-        #     log_message('info', f"Appdataディレクトリは既に存在します: {appconfig.APPDATA_DIRPATH}")
+            try:
+                os.makedirs(appconfig.APPDATA_DIRPATH)
+                log_message('info', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' を作成しました。")
+                return True
+            except OSError as e:
+                log_message('error', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' の作成中にエラーが発生しました: {e}", exc_info=True)
+                return False
+        else:
+            # ディレクトリが存在する場合でもログを出すのは冗長なので、今回は削除。
+            # ログメッセージはテスト時に確認するため、機能的には不要。
+            # log_message('info', f"アプリケーションデータディレクトリ '{appconfig.APPDATA_DIRNAME}' はすでに存在します。")
+            return True
 
     def _load_settings(self):
         """
         設定ファイルをJSON形式で読み込む。
         ファイルが存在しない場合はデフォルト設定を使用し、保存する。
         """
-        loaded_settings = settingsmanager.load_settings(appconfig.SETTINGS_FILEPATH, appconfig.DEFAULT_SETTINGS) # type:ignore
+        loaded_settings = settingsmanager.load_settings()
         self.settings.update(loaded_settings)
         
         # GUI変数に設定を反映
@@ -115,7 +125,7 @@ class Application(tk.Tk):
         self.settings["text_default_mode"] = self.text_mode.get()
         self.settings["text_default_key_method"] = self.text_key_method.get()
 
-        settingsmanager.save_settings(appconfig.SETTINGS_FILEPATH, self.settings) # type:ignore
+        settingsmanager.save_settings(self.settings)
         log_message('info', f"設定を {appconfig.SETTINGS_FILEPATH} に保存しました。")
 
     def _on_closing(self):

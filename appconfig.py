@@ -84,7 +84,7 @@ SECUREDEFAULT_SETTINGS = {
     "saved_PGPkey": "none",     #デフォルトPGPキー
 }
 
-# ファイル･フォルダ処理用キー生成方式の選択リスト
+# ファイル･フォルダ処理用キー生成方式の選択リストttk.OptionMenu("value1", "value2", "value3") or ("name1": "value1", "name2": "value2", "name3": "value3")
 FIFO_KEYMETHODS = {
     "パスワード暗号": "password",
     "共通鍵暗号": "AES",
