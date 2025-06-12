@@ -12,6 +12,8 @@
 メソッド構成:
 ├── "指定されたファイルをOSの既定のアプリケーションで開くメソッド"
 │   └── "def open_file_in_default_app(filepath):"
+├── "ディレクトリ内のすべてのファイルパスを取得する"
+│   └── "def get_files_in_directory(directory):"
 コピペ編集用罫線 '━┃┏┓┛┗┣┳┫┻╋' '─│┌┐┘└├┬┤┴┼'
 """
 
@@ -22,6 +24,7 @@ import sys
 
 from modules import logmessages
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def open_file_in_default_app(filepath: str) -> bool:
     """
@@ -33,7 +36,6 @@ def open_file_in_default_app(filepath: str) -> bool:
     Returns:
         bool: ファイルを開く処理が成功した場合はTrue、失敗した場合はFalse。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     if os.path.exists(filepath):
         try:
             if sys.platform == "win32":
@@ -51,7 +53,20 @@ def open_file_in_default_app(filepath: str) -> bool:
         log_message('warning', f"ファイル '{filepath}' が見つかりません。")
         return False
 
-def get_files_in_directory(output_base_dir):
-    import glob
-    if glob.glob(output_base_dir):
-        return
+# --- ファイル/フォルダ操作関連 ---
+def get_files_in_directory(directory: str) -> list[str]:
+    """
+    ディレクトリ内のすべてのファイルパスを取得する。
+
+    Args:
+        directory (str): 検索対象のディレクトリパス。
+
+    Returns:
+        list[str]: ディレクトリ内のすべてのファイルパスのリスト。
+    """
+    file_list = []
+    for root, _, files in os.walk(directory):
+        for file in files:
+            file_list.append(os.path.join(root, file))
+    log_message('debug', f"ディレクトリ '{directory}' から {len(file_list)} 個のファイルを取得しました。")
+    return file_list

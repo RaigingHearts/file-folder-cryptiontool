@@ -38,13 +38,13 @@ from cryptography.fernet import Fernet, InvalidToken  # InvalidTokenをインポ
 import appconfig
 from modules import logmessages
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def check_appdata_path() -> bool: # 戻り値を追加
     """
     アプリケーションデータの格納ディレクトリが存在するか確認し、なければ作成する。
     ディレクトリの作成が成功または既に存在する場合はTrue、失敗した場合はFalseを返す。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     # Appdataフォルダが存在しない場合は作成
     if not os.path.exists(appconfig.APPDATA_DIRPATH):
         try:
@@ -63,7 +63,6 @@ def generate_key() -> bytes:
     Fernet暗号化のためのキーを生成する。
     このキーファイルはGitリポジトリからの除外設定を忘れないように。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     key = Fernet.generate_key()
     
     # Appdataディレクトリの存在を確認・作成し、失敗した場合はキーの保存も諦める
@@ -85,8 +84,6 @@ def load_key() -> bytes:
     """
     暗号化キーをロードする。ファイルが存在しない場合は新しく生成して保存する。
     """
-    log_message = logmessages._get_logmessages_log_handling()
-    
     # Appdataディレクトリの存在を確認・作成
     if not check_appdata_path():
         log_message('error', "Appdataディレクトリが存在しないため、キーのロードまたは生成ができませんでした。新しいキーを生成します。")
@@ -114,7 +111,6 @@ def get_fernet() -> Fernet:
     """
     key = load_key()
     if not key: # load_keyが空のbytesを返す可能性がある場合への対応（現状 Fernet.generate_key() は空を返さない）
-        log_message = logmessages._get_logmessages_log_handling()
         log_message('error', "Fernetキーのロードに失敗しました。")
         raise ValueError("Fernetキーが利用できません。")
     return Fernet(key)
@@ -130,7 +126,6 @@ def encrypt_api_key(api_key: str) -> str:
         str: 暗号化されたAPIキー (Base64エンコードされた文字列)。
              暗号化失敗時は空文字列を返す。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     try:
         f = get_fernet()
         encrypted_bytes = f.encrypt(api_key.encode('utf-8'))
@@ -150,7 +145,6 @@ def decrypt_api_key(encrypted_api_key: str) -> str | None:
     Returns:
         str | None: 復号化されたAPIキー。復号化失敗時はNoneを返す。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     try:
         f = get_fernet()
         decrypted_bytes = f.decrypt(encrypted_api_key.encode('utf-8'))

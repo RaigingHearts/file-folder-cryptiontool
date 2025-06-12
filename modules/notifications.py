@@ -34,6 +34,7 @@ from tkinter import messagebox, simpledialog
 
 from modules import logmessages
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def show_info(title: str, message: str, parent: tk.Tk | tk.Toplevel | None = None):
     """
@@ -44,7 +45,6 @@ def show_info(title: str, message: str, parent: tk.Tk | tk.Toplevel | None = Non
         message (str): 表示するメッセージ。
         parent (tk.Tk | tk.Toplevel | None): 親ウィンドウ。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     messagebox.showinfo(title, message, parent=parent)
     log_message('info', f"GUI情報メッセージ: {title} - {message}")
 
@@ -57,7 +57,6 @@ def show_warning(title: str, message: str, parent: tk.Tk | tk.Toplevel | None = 
         message (str): 表示するメッセージ。
         parent (tk.Tk | tk.Toplevel | None): 親ウィンドウ。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     messagebox.showwarning(title, message, parent=parent)
     log_message('warning', f"GUI警告メッセージ: {title} - {message}")
 
@@ -70,7 +69,6 @@ def show_error(title: str, message: str, parent: tk.Tk | tk.Toplevel | None = No
         message (str): 表示するメッセージ。
         parent (tk.Tk | tk.Toplevel | None): 親ウィンドウ。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     messagebox.showerror(title, message, parent=parent)
     log_message('error', f"GUIエラーメッセージ: {title} - {message}")
 
@@ -86,7 +84,6 @@ def ask_yes_no(title: str, message: str, parent: tk.Tk | tk.Toplevel | None = No
     Returns:
         bool: ユーザーが「はい」を選択した場合はTrue、それ以外はFalse。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     result = messagebox.askyesno(title, message, parent=parent)
     log_message('info', f"GUI Yes/No確認ダイアログ: {title} - {message} -> Result: {result}")
     return result
@@ -105,7 +102,6 @@ def ask_string(title: str, prompt: str, initialvalue: str | None = None, show: s
     Returns:
         str | None: 入力された文字列。キャンセルされた場合はNone。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     user_input = simpledialog.askstring(title, prompt, initialvalue=initialvalue, show=show, parent=parent)
     log_message('info', f"GUI文字列入力ダイアログ: {title} - Prompt: {prompt} -> Input: {'*' * len(user_input) if user_input and show == '*' else user_input}")
     return user_input
@@ -123,8 +119,6 @@ def show_file_selection_dialog(master_root: tk.Tk, title: str, options: list[tup
     Returns:
         str | None: 選択されたファイルパス。キャンセルされた場合はNone。
     """
-    log_message = logmessages._get_logmessages_log_handling()
-
     dialog = tk.Toplevel(master_root)
     dialog.title(title)
     dialog.transient(master_root) # 親ウィンドウの上に表示

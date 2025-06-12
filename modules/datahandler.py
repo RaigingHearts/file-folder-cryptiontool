@@ -23,6 +23,7 @@ import sys
 
 from modules import logmessages
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def save_json_to_file(data: dict, filename: str, output_dir: str | None = None) -> bool:
     """
@@ -36,8 +37,6 @@ def save_json_to_file(data: dict, filename: str, output_dir: str | None = None) 
     Returns:
         bool: ファイルの保存が成功した場合はTrue、失敗した場合はFalse。
     """
-    log_message = logmessages._get_logmessages_log_handling()
-
     file_path = ""
     try: # ここにTypeErrorを捕捉するためのtryブロックを追加
         if output_dir:

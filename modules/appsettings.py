@@ -30,6 +30,7 @@ import appconfig
 from modules import (logmessages, notifications, secure_settingsmanager,
                      securedata)
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def _prompt_for_api_key(master_root: tk.Tk | tk.Toplevel) -> str | None:
     """
@@ -44,7 +45,6 @@ def _prompt_for_api_key(master_root: tk.Tk | tk.Toplevel) -> str | None:
     Returns:
         str | None: 入力されたAPIキー。キャンセルされた場合はNone。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     api_key_dialog = notifications.ask_string(
         "APIキー入力",
         "APIキーを入力してください:",
@@ -67,8 +67,6 @@ def check_and_prompt_api_key(master_root: tk.Tk | tk.Toplevel, current_api_key: 
     Returns:
         str | None: 利用可能なAPIキー（復号化済み）。取得できない場合はNone。
     """
-    log_message = logmessages._get_logmessages_log_handling()
-
     # 既存のセキュアな設定をロード
     secure_settings = secure_settingsmanager.load_secure_settings()
     encrypted_key_from_file = secure_settings.get("api_key")

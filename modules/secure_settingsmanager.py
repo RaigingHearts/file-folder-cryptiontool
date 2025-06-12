@@ -30,13 +30,13 @@ import sys
 import appconfig
 from modules import logmessages
 
+log_message = logmessages._get_logmessages_log_handling()
 
 def check_appdata_path() -> bool:
     """
     アプリケーションデータの格納ディレクトリが存在するか確認し、なければ作成する。
     成功した場合はTrueを、失敗した場合はFalseを返す。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     # Appdataフォルダが存在しない場合は作成
     if not os.path.exists(appconfig.APPDATA_DIRPATH):
         try:
@@ -59,7 +59,6 @@ def save_secure_settings(securesettings: dict):
     Args:
         securesettings (dict): 保存するセキュアな設定データ。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     if not check_appdata_path(): # Appdataディレクトリの存在を確認
         log_message('error', "アプリケーションデータディレクトリの作成に失敗したため、設定を保存できません。")
         return
@@ -77,7 +76,6 @@ def load_secure_settings() -> dict:
     Returns:
         dict: 読み込まれたセキュアな設定データ、またはデフォルト設定。
     """
-    log_message = logmessages._get_logmessages_log_handling()
     if not check_appdata_path():# Appdataディレクトリの存在を確認
         log_message('warning', f"セキュアな設定ファイル '{appconfig.SECURESETTINGS_FILENAME}' が見つかりません。デフォルト設定をロードします。")
         return appconfig.SECUREDEFAULT_SETTINGS.copy() # デフォルト設定のコピーを返す
