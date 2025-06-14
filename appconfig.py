@@ -14,6 +14,7 @@ file folder cryption tool用
 """
 import os
 import sys
+from tkinter import StringVar
 
 # 実行ファイルの絶対パスを取得
 APP_FILEPATH = os.path.abspath(__file__)
@@ -69,7 +70,7 @@ DECRYPTED_SUFFIX = "_decrypt"
 
 # デフォルト設定値 (settingsmanager.pyで利用される場合の例)
 DEFAULT_SETTINGS = {
-    "last_target_path": "none",              # 処理対象として指定していたフォルダのパス
+    "last_target_path": "None",              # 処理対象として指定していたフォルダのパス
     "file_default_mode": "e",                # ファイル･フォルダのデフォルト処理モード
     "text_default_mode": "e",                # テキスト文章のデフォルト処理モード
     "file_default_key_method": "password",   # ファイル･フォルダ処理用のデフォルト暗号化形式
@@ -78,28 +79,45 @@ DEFAULT_SETTINGS = {
 
 # セキュアデフォルト設定値 (secure_settingsmanager.pyで利用される場合の例)
 SECUREDEFAULT_SETTINGS = {
-    "saved_password": "none",   #デフォルトパスワード
-    "saved_AESkey": "none",     #デフォルトAESキー
-    "saved_RSAkey": "none",     #デフォルトRSAキー
-    "saved_PGPkey": "none",     #デフォルトPGPキー
+    "saved_password": "None",   #デフォルトパスワード
+    "saved_AESkey": "None",     #デフォルトAESキー
+    "saved_RSAkey": "None",     #デフォルトRSAキー
+    "saved_PGPkey": "None",     #デフォルトPGPキー
 }
 
-# ファイル･フォルダ処理用キー生成方式の選択リストttk.OptionMenu("value1", "value2", "value3") or ("name1": "value1", "name2": "value2", "name3": "value3")
-FIFO_KEYMETHODS = {
-    "パスワード暗号": "password",
-    "共通鍵暗号": "AES",
-    "公開鍵暗号": "RSA",
-    "PGP公開鍵暗号": "PGP",
-    "共通鍵と公開鍵(*1)": "AES_RSA",
-    "共通鍵とPGP公開鍵(*1)": "AES_PGP",
-}
+# ファイル･フォルダ処理用キー生成方式の選択リストttk.OptionMenu("value1", "value2", "value3")
+FIFO_KEYMETHODS = (
+    "パスワード暗号",
+    "共通鍵暗号",
+    "公開鍵暗号",
+    "PGP公開鍵暗号",
+    "パスワード暗号と公開鍵",
+    "パスワード暗号とPGP公開鍵",
+    "共通鍵と公開鍵",
+    "共通鍵とPGP公開鍵",
+)
 
 # テキスト処理用キー生成方式の選択リスト
-TEXT_KEYMETHODS = {
+TEXT_KEYMETHODS = (
+    "パスワード暗号",
+    "共通鍵暗号",
+    "公開鍵暗号",
+    "PGP公開鍵暗号",
+    "パスワード暗号と公開鍵",
+    "パスワード暗号とPGP公開鍵",
+    "共通鍵と公開鍵",
+    "共通鍵とPGP公開鍵",
+)
+
+# 暗号化形式のラベルと値の定義辞書("key": "value",)
+KEYMETHODS_DICT = {
     "パスワード暗号": "password",
     "共通鍵暗号": "AES",
     "公開鍵暗号": "RSA",
     "PGP公開鍵暗号": "PGP",
-    "共通鍵と公開鍵(*1)": "AES_RSA",
-    "共通鍵とPGP公開鍵(*1)": "AES_PGP",
+    "パスワード暗号と公開鍵": "passwordRSA",
+    "パスワード暗号とPGP公開鍵": "password_PGP",
+    "共通鍵と公開鍵": "AES_RSA",
+    "共通鍵とPGP公開鍵": "AES_PGP",
 }
+

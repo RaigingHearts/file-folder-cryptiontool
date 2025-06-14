@@ -159,7 +159,7 @@ class Application(tk.Tk):
         tk.Label(key_frame_file, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.file_key_method_menu = ttk.OptionMenu(
             key_frame_file, self.file_key_method, self.file_key_method.get(),
-            *appconfig.FIFO_KEYMETHODS.keys(),
+            *appconfig.FIFO_KEYMETHODS,
             command=self._on_file_key_method_changed
         )
         self.file_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -192,7 +192,7 @@ class Application(tk.Tk):
         tk.Label(key_frame_text, text="キー方式:").pack(side=tk.LEFT, padx=(0, 5))
         self.text_key_method_menu = ttk.OptionMenu(
             key_frame_text, self.text_key_method, self.text_key_method.get(),
-            *appconfig.TEXT_KEYMETHODS.keys(),
+            *appconfig.TEXT_KEYMETHODS,
             command=self._on_text_key_method_changed
         )
         self.text_key_method_menu.pack(side=tk.LEFT, padx=(0, 20))
@@ -244,49 +244,111 @@ class Application(tk.Tk):
         """
         self.text_input_content.set(self.input_text_area.get(1.0, tk.END).strip())
 
-    def _on_file_key_method_changed(self, selected_method_display_name):
+    def _on_file_key_method_changed(self, selected_file_method_display_name):
         """
         ファイル/フォルダ処理のキー生成方式が変更されたときの処理。
         パスワード入力フィールドの表示を制御し、RSA利用時の注意喚起を行う。
+        TODO: パスワードと公開鍵やPGP公開鍵の併用時のウィジェット制御
+        TODO: 共通鍵と公開鍵やPGP公開鍵の併用時のウィジェット制御
         """
-        selected_method_key = appconfig.FIFO_KEYMETHODS.get(selected_method_display_name)
+        selected_file_method_key = appconfig.KEYMETHODS_DICT.get(selected_file_method_display_name)
         
-        if selected_method_key == "password":
+        if selected_file_method_key == "password":
             self.file_password_label.pack(side=tk.LEFT, padx=(0, 5))
             self.file_password_entry.pack(side=tk.LEFT, padx=(0, 20))
+        elif selected_file_method_key == "AES":
+            #TODO: 共通鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵の参照指定は未実装です。")
+        elif selected_file_method_key == "RSA":
+            #TODO: 公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "公開鍵の参照指定は未実装です。")
+        elif selected_file_method_key == "PGP":
+            #TODO: PGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "PGP公開鍵の参照指定は未実装です。")
+        elif selected_file_method_key == "password_RSA":
+            self.file_password_label.pack(side=tk.LEFT, padx=(0, 5))
+            self.file_password_entry.pack(side=tk.LEFT, padx=(0, 20))
+            #TODO: 公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "公開鍵の参照指定は未実装です。")
+        elif selected_file_method_key == "password_PGP":
+            self.file_password_label.pack(side=tk.LEFT, padx=(0, 5))
+            self.file_password_entry.pack(side=tk.LEFT, padx=(0, 20))
+            #TODO: PGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "PGPの参照指定は未実装です。")
+        elif selected_file_method_key == "AES_RSA":
+            #TODO: 共通鍵と公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵と公開鍵の参照指定は未実装です。")
+        elif selected_file_method_key == "AES_PGP":
+            #TODO: 共通鍵とPGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵とPGP公開鍵の参照指定は未実装です。")
         else:
             self.file_password_label.pack_forget()
             self.file_password_entry.pack_forget()
-        
-        if selected_method_key == "RSA":
+
+        if selected_file_method_key == "RSA":
             notifications.show_warning(
                 "注意: 公開鍵暗号 (RSA)",
                 "公開鍵暗号（RSA）は短いデータ（例: 暗号化キー）の暗号化には適していますが、大容量ファイルの直接的な暗号化には向いていません。\n通常は、AESキーをRSAで暗号化し、そのAESキーでファイルを暗号化するハイブリッド方式が推奨されます。",
                 parent=self
             )
-        log_message('info', f"ファイルキー方式が変更されました: {selected_method_display_name}")
 
-    def _on_text_key_method_changed(self, selected_method_display_name):
+        if selected_file_method_key == "PGP":
+            notifications.show_warning(
+                "注意: 公開鍵暗号 (PGP)",
+                "公開鍵暗号（PGP）は短いデータ（例: 暗号化キー）の暗号化には適していますが、大容量ファイルの直接的な暗号化には向いていません。\n通常は、AESキーをPGPで暗号化し、そのAESキーでファイルを暗号化するハイブリッド方式が推奨されます。",
+                parent=self
+            )
+        log_message('info', f"ファイルキー方式が変更されました: {selected_file_method_display_name}")
+
+    def _on_text_key_method_changed(self, selected_text_method_display_name):
         """
         テキスト文章処理のキー生成方式が変更されたときの処理。
         パスワード入力フィールドの表示を制御し、RSA利用時の注意喚起を行う。
         """
-        selected_method_key = appconfig.TEXT_KEYMETHODS.get(selected_method_display_name)
+        selected_text_method_key = appconfig.KEYMETHODS_DICT.get(selected_text_method_display_name)
         
-        if selected_method_key == "password":
+        if selected_text_method_key == "password":
             self.text_password_label.pack(side=tk.LEFT, padx=(0, 5))
             self.text_password_entry.pack(side=tk.LEFT, padx=(0, 20))
+        elif selected_text_method_key == "AES":
+            #TODO: 共通鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "RSA":
+            #TODO: 公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "公開鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "PGP":
+            #TODO: PGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "PGP公開鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "password_RSA":
+            #TODO: パスワードと公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "パスワードと公開鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "password_PGP":
+            #TODO: パスワードとPGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "パスワードとPGP公開鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "AES_RSA":
+            #TODO: 共通鍵と公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵と公開鍵の参照指定は未実装です。")
+        elif selected_text_method_key == "AES_PGP":
+            #TODO: 共通鍵とPGP公開鍵の参照指定をするウィジェットの追加
+            log_message('warning', "共通鍵とPGP公開鍵の参照指定は未実装です。")
         else:
             self.text_password_label.pack_forget()
             self.text_password_entry.pack_forget()
 
-        if selected_method_key == "RSA":
+        if selected_text_method_key == "RSA":
             notifications.show_warning(
                 "注意: 公開鍵暗号 (RSA)",
                 "公開鍵暗号（RSA）は短いテキストの暗号化には使用できますが、非常に長いテキストやバイナリデータの直接的な暗号化には向いていません。\nより大きなデータには、AESキーをRSAで暗号化し、そのAESキーでデータを暗号化するハイブリッド方式が推奨されます。",
                 parent=self
             )
-        log_message('info', f"テキストキー方式が変更されました: {selected_method_display_name}")
+
+        if selected_text_method_key == "PGP":
+            notifications.show_warning(
+                "注意: 公開鍵暗号 (PGP)",
+                "公開鍵暗号（RSA）は短いテキストの暗号化には使用できますが、非常に長いテキストやバイナリデータの直接的な暗号化には向いていません。\nより大きなデータには、AESキーをPGPで暗号化し、そのAESキーでデータを暗号化するハイブリッド方式が推奨されます。",
+                parent=self
+            )
+        log_message('info', f"テキストキー方式が変更されました: {selected_text_method_display_name}")
 
     def _browse_file_folder_target(self):
         """
@@ -314,36 +376,36 @@ class Application(tk.Tk):
         """
         ファイルまたはフォルダの暗号化・復号化処理を実行する。
         """
-        target = self.file_target_path.get()
-        mode = self.file_mode.get()
-        key_method_display = self.file_key_method.get()
-        password = self.file_password_input.get()
+        file_target = self.file_target_path.get()
+        file_mode = self.file_mode.get()
+        file_key_method_display = self.file_key_method.get()
+        file_password = self.file_password_input.get()
 
-        selected_key_method_internal = next((k for k, v in appconfig.FIFO_KEYMETHODS.items() if v == key_method_display), None)
-        
-        if not target:
+        selected_file_key_method_internal = next((v for k, v in appconfig.KEYMETHODS_DICT.items() if k == file_key_method_display), None)
+
+        if not file_target:
             notifications.show_warning("入力エラー", "ファイルまたはディレクトリを選択してください。", parent=self)
             log_message('warning', "ファイル/フォルダ処理: ターゲットパスが未選択です。")
             return
-        
-        if selected_key_method_internal == "password" and not password:
+
+        if selected_file_key_method_internal == "password" and not file_password:
             notifications.show_warning("入力エラー", "パスワードを入力してください。", parent=self)
             log_message('warning', "ファイル/フォルダ処理: パスワードが未入力です。")
             return
 
         self.status_bar.config(text="ファイル/フォルダ処理中...")
-        log_message('info', f"ファイル/フォルダ処理開始: モード={mode}, ターゲット={target}, キー方式={selected_key_method_internal}")
-        
+        log_message('info', f"ファイル/フォルダ処理開始: モード={file_mode}, ターゲット={file_target}, キー方式={selected_file_key_method_internal}")
+
         try:
-            if os.path.isfile(target):
-                self._process_single_file(target, mode, selected_key_method_internal, password)
-            elif os.path.isdir(target):
-                self._process_directory(target, mode, selected_key_method_internal, password)
+            if os.path.isfile(file_target):
+                self._process_single_file(file_target, file_mode, selected_file_key_method_internal, file_password)
+            elif os.path.isdir(file_target):
+                self._process_directory(file_target, file_mode, selected_file_key_method_internal, file_password)
             else:
                 notifications.show_error("エラー", "無効なファイルまたはディレクトリパスです。", parent=self)
-                log_message('error', f"ファイル/フォルダ処理: 無効なターゲットパス '{target}'。")
+                log_message('error', f"ファイル/フォルダ処理: 無効なターゲットパス '{file_target}'。")
                 return
-            
+
             self.status_bar.config(text="ファイル/フォルダ処理完了")
             log_message('info', "ファイル/フォルダ処理が正常に完了しました。")
             notifications.show_info("完了", "ファイル/フォルダの処理が完了しました。", parent=self)
@@ -353,7 +415,7 @@ class Application(tk.Tk):
             log_message('error', f"ファイル/フォルダ処理中にエラーが発生しました: {e}", exc_info=True)
             notifications.show_error("エラー", f"ファイル/フォルダの処理中にエラーが発生しました。\n{e}", parent=self)
 
-    def _process_single_file(self, file_path, mode, key_method, password):
+    def _process_single_file(self, file_path, file_mode, file_key_method, file_password):
         """
         単一ファイルを暗号化または復号化する。
         処理結果は新しいサブフォルダに保存される。
@@ -362,9 +424,9 @@ class Application(tk.Tk):
         base_name = os.path.basename(file_path)
         name, ext = os.path.splitext(base_name)
 
-        if mode == 'e':
+        if file_mode == 'e':
             output_subdir = os.path.join(output_dir, name + appconfig.ENCRYPTED_SUFFIX)
-        elif mode == 'd':
+        elif file_mode == 'd':
             output_subdir = os.path.join(output_dir, name + appconfig.DECRYPTED_SUFFIX)
         else:
             raise ValueError("無効なモードです。")
@@ -372,43 +434,73 @@ class Application(tk.Tk):
         if not os.path.exists(output_subdir):
             os.makedirs(output_subdir)
             log_message('info', f"出力ディレクトリを作成しました: {output_subdir}")
-        
+
         output_file_path = os.path.join(output_subdir, base_name)
         shutil.copy2(file_path, output_file_path) # 元ファイルをコピーしてから処理
 
         try:
-            if mode == 'e':
-                if key_method == "password":
-                    crypt_filefolder.encrypt_file_with_password(output_file_path, password)
-                elif key_method == "AES":
-                    # TODO: AESキーファイルを使った暗号化ロジックを実装
-                    raise NotImplementedError("キーファイル事前生成型 (ファイル) は未実装です。")
-                elif key_method == "RSA":
+            if file_mode == 'e':
+                if file_key_method == "password":
+                    crypt_filefolder.encrypt_file_with_password(output_file_path, file_password)
+                elif file_key_method == "AES":
+                    # TODO: 共通鍵暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵暗号化 (ファイル) は未実装です。")
+                elif file_key_method == "RSA":
                     # TODO: 公開鍵暗号化ロジックを実装 (ハイブリッド方式推奨)
                     raise NotImplementedError("公開鍵暗号型 (ファイル) は未実装です。")
+                elif file_key_method == "PGP":
+                    # TODO: PGP公開鍵暗号化ロジックを実装 (ハイブリッド方式推奨)
+                    raise NotImplementedError("PGP公開鍵暗号型 (ファイル) は未実装です。")
+                elif file_key_method == "password_RSA":
+                    # TODO: パスワードと公開鍵暗号化ロジックを実装
+                    raise NotImplementedError("パスワードと公開鍵暗号型 (ファイル) は未実装です。")
+                elif file_key_method == "password_PGP":
+                    # TODO: パスワードとPGP公開鍵暗号化ロジックを実装
+                    raise NotImplementedError("パスワードとPGP公開鍵暗号型 (ファイル) は未実装です。")
+                elif file_key_method == "AES_RSA":
+                    # TODO: 共通鍵と公開鍵暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵と公開鍵暗号型 (ファイル) は未実装です。")
+                elif file_key_method == "AES_PGP":
+                    # TODO: 共通鍵とPGP公開鍵暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵とPGP公開鍵暗号型 (ファイル) は未実装です。")
                 log_message('info', f"ファイルを暗号化しました: {file_path} -> {output_file_path}")
-            elif mode == 'd':
-                if key_method == "password":
-                    crypt_filefolder.decrypt_file_with_password(output_file_path, password)
-                elif key_method == "AES":
-                    # TODO: AESキーファイルを使った復号化ロジックを実装
-                    raise NotImplementedError("キーファイル事前生成型 (ファイル) は未実装です。")
-                elif key_method == "RSA":
+            elif file_mode == 'd':
+                if file_key_method == "password":
+                    crypt_filefolder.encrypt_file_with_password(output_file_path, file_password)
+                elif file_key_method == "AES":
+                    # TODO: 共通鍵復号化ロジックを実装
+                    raise NotImplementedError("共通鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "RSA":
                     # TODO: 秘密鍵復号化ロジックを実装 (ハイブリッド方式推奨)
-                    raise NotImplementedError("公開鍵暗号型 (ファイル) は未実装です。")
+                    raise NotImplementedError("秘密鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "PGP":
+                    # TODO: PGP秘密鍵復号化ロジックを実装 (ハイブリッド方式推奨)
+                    raise NotImplementedError("PGP秘密鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "password_RSA":
+                    # TODO: パスワードと秘密鍵復号化ロジックを実装
+                    raise NotImplementedError("パスワードと秘密鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "password_PGP":
+                    # TODO: パスワードとPGP秘密鍵復号化ロジックを実装
+                    raise NotImplementedError("パスワードとPGP秘密鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "AES_RSA":
+                    # TODO: 共通鍵と秘密鍵復号化ロジックを実装
+                    raise NotImplementedError("共通鍵と秘密鍵復号化 (ファイル) は未実装です。")
+                elif file_key_method == "AES_PGP":
+                    # TODO: 共通鍵とPGP秘密鍵復号化ロジックを実装
+                    raise NotImplementedError("共通鍵とPGP秘密鍵復号化 (ファイル) は未実装です。")
                 log_message('info', f"ファイルを復号化しました: {file_path} -> {output_file_path}")
         except Exception as e:
             log_message('error', f"ファイル {file_path} の処理に失敗しました: {e}", exc_info=True)
             raise # GUIの処理でキャッチするために再スロー
 
-    def _process_directory(self, directory_path, mode, key_method, password):
+    def _process_directory(self, directory_path, file_mode, file_key_method, file_password):
         """
         ディレクトリ内の全ファイルを暗号化または復号化する。
         処理結果は新しいサブフォルダに元のディレクトリ構造を保って保存される。
         """
-        if mode == 'e':
+        if file_mode == 'e':
             output_base_dir = directory_path + appconfig.ENCRYPTED_SUFFIX
-        elif mode == 'd':
+        elif file_mode == 'd':
             output_base_dir = directory_path + appconfig.DECRYPTED_SUFFIX
         else:
             raise ValueError("無効なモードです。")
@@ -417,37 +509,77 @@ class Application(tk.Tk):
         if os.path.exists(output_base_dir):
             shutil.rmtree(output_base_dir)
             log_message('warning', f"既存の出力ディレクトリを削除しました: {output_base_dir}")
-        
+
         # 元のディレクトリ構造を維持してコピー
         shutil.copytree(directory_path, output_base_dir, dirs_exist_ok=True)
         log_message('info', f"出力ディレクトリ構造を作成しました: {output_base_dir}")
 
         files_to_process = fileoperations.get_files_in_directory(output_base_dir) # コピーしたディレクトリ内のファイルリストを取得
-        
+
         for file in files_to_process: # type: ignore
             try:
-                if mode == 'e':
-                    if key_method == "password":
-                        crypt_filefolder.encrypt_file_with_password(file, password)
-                    elif key_method == "AES":
-                        # TODO: AESキーファイルを使った暗号化ロジックを実装
-                        log_message('warning', f"キーファイル事前生成型 (ファイル) は未実装のためスキップ: {file}")
+                if file_mode == 'e':
+                    if file_key_method == "password":
+                        crypt_filefolder.encrypt_file_with_password(file, file_password)
+                    elif file_key_method == "AES":
+                        # TODO: 共通鍵暗号化ロジックを実装
+                        log_message('warning', f"共通鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
                         continue
-                    elif key_method == "RSA":
-                        # TODO: 公開鍵暗号化ロジックを実装
-                        log_message('warning', f"公開鍵暗号型 (ファイル) は未実装のためスキップ: {file}")
+                    elif file_key_method == "RSA":
+                        # TODO: 公開鍵暗号化ロジックを実装 (ハイブリッド方式推奨)
+                        log_message('warning', f"公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "PGP":
+                        # TODO: PGP公開鍵暗号化ロジックを実装 (ハイブリッド方式推奨)
+                        log_message('warning', f"PGP公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "password_RSA":
+                        # TODO: パスワードと公開鍵暗号化ロジックを実装
+                        log_message('warning', f"パスワードと公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "password_PGP":
+                        # TODO: パスワードとPGP公開鍵暗号化ロジックを実装
+                        log_message('warning', f"パスワードとPGP公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "AES_RSA":
+                        # TODO: 共通鍵と公開鍵暗号化ロジックを実装
+                        log_message('warning', f"共通鍵と公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "AES_PGP":
+                        # TODO: 共通鍵とPGP公開鍵暗号化ロジックを実装
+                        log_message('warning', f"共通鍵とPGP公開鍵暗号化 (ファイル) は未実装のためスキップ: {file}")
                         continue
                     log_message('info', f"ファイルを暗号化しました: {file}")
-                elif mode == 'd':
-                    if key_method == "password":
-                        crypt_filefolder.decrypt_file_with_password(file, password)
-                    elif key_method == "AES":
-                        # TODO: AESキーファイルを使った復号化ロジックを実装
-                        log_message('warning', f"キーファイル事前生成型 (ファイル) は未実装のためスキップ: {file}")
+                elif file_mode == 'd':
+                    if file_key_method == "password":
+                        crypt_filefolder.decrypt_file_with_password(file, file_password)
+                    elif file_key_method == "AES":
+                        # TODO: 共通鍵復号化ロジックを実装
+                        log_message('warning', f"共通鍵復号化 (ファイル) は未実装のためスキップ: {file}")
                         continue
-                    elif key_method == "RSA":
-                        # TODO: 秘密鍵復号化ロジックを実装
-                        log_message('warning', f"公開鍵暗号型 (ファイル) は未実装のためスキップ: {file}")
+                    elif file_key_method == "RSA":
+                        # TODO: 秘密鍵復号化ロジックを実装 (ハイブリッド方式推奨)
+                        log_message('warning', f"秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "PGP":
+                        # TODO: PGP秘密鍵復号化ロジックを実装 (ハイブリッド方式推奨)
+                        log_message('warning', f"PGP秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "password_RSA":
+                        # TODO: パスワードと秘密鍵復号化ロジックを実装
+                        log_message('warning', f"パスワードと秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "password_PGP":
+                        # TODO: パスワードとPGP秘密鍵復号化ロジックを実装
+                        log_message('warning', f"パスワードとPGP秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "AES_RSA":
+                        # TODO: 共通鍵と秘密鍵復号化ロジックを実装
+                        log_message('warning', f"共通鍵と秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
+                        continue
+                    elif file_key_method == "AES_PGP":
+                        # TODO: 共通鍵とPGP秘密鍵復号化ロジックを実装
+                        log_message('warning', f"共通鍵とPGP秘密鍵復号化 (ファイル) は未実装のためスキップ: {file}")
                         continue
                     log_message('info', f"ファイルを復号化しました: {file}")
             except Exception as e:
@@ -460,50 +592,78 @@ class Application(tk.Tk):
         結果はDeepL風の出力テキストエリアに表示される。
         """
         input_text = self.text_input_content.get() # StringVarから取得
-        mode = self.text_mode.get()
-        key_method_display = self.text_key_method.get()
-        password = self.text_password_input.get()
+        text_mode = self.text_mode.get()
+        text_key_method_display = self.text_key_method.get()
+        text_password = self.text_password_input.get()
 
-        selected_key_method_internal = next((k for k, v in appconfig.TEXT_KEYMETHODS.items() if v == key_method_display), None)
+        selected_text_key_method_internal = next((v for k, v in appconfig.KEYMETHODS_DICT.items() if k == text_key_method_display), None)
 
         if not input_text:
             notifications.show_warning("入力エラー", "テキストを入力してください。", parent=self)
             log_message('warning', "テキスト処理: 入力テキストが空です。")
             return
-        
-        if selected_key_method_internal == "password" and not password:
+
+        if selected_text_key_method_internal == "password" and not text_password:
             notifications.show_warning("入力エラー", "パスワードを入力してください。", parent=self)
             log_message('warning', "テキスト処理: パスワードが未入力です。")
             return
-        
+
         self.status_bar.config(text="テキスト処理中...")
-        log_message('info', f"テキスト処理開始: モード={mode}, キー方式={selected_key_method_internal}")
+        log_message('info', f"テキスト処理開始: モード={text_mode}, キー方式={selected_text_key_method_internal}")
 
         try:
             processed_text = ""
-            if mode == 'e':
-                if selected_key_method_internal == "password":
-                    processed_text = crypt_text.encrypt_text_with_password(input_text, password)
-                elif selected_key_method_internal == "AES":
-                    # TODO: AESキーファイルを使ったテキスト暗号化ロジックを実装
-                    raise NotImplementedError("キーファイル事前生成型 (テキスト) は未実装です。")
-                elif selected_key_method_internal == "RSA":
-                    # TODO: RSA公開鍵を使ったテキスト暗号化ロジックを実装
-                    raise NotImplementedError("公開鍵暗号型 (テキスト) は未実装です。")
-                
+            if text_mode == 'e':
+                if selected_text_key_method_internal == "password":
+                    processed_text = crypt_text.encrypt_text_with_password(input_text, text_password)
+                elif selected_text_key_method_internal == "AES":
+                    # TODO: 共通鍵を使ったテキスト暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "RSA":
+                    # TODO: 公開鍵を使ったテキスト暗号化ロジックを実装 (ハイブリッド方式推奨)
+                    raise NotImplementedError("公開鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "PGP":
+                    # TODO: PGP公開鍵を使ったテキスト暗号化ロジックを実装 (ハイブリッド方式推奨)
+                    raise NotImplementedError("PGP公開鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "password_RSA":
+                    # TODO: パスワードと公開鍵を使ったテキスト暗号化ロジックを実装
+                    raise NotImplementedError("パスワードと公開鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "password_PGP":
+                    # TODO: パスワードとPGP公開鍵を使ったテキスト暗号化ロジックを実装
+                    raise NotImplementedError("パスワードとPGP公開鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "AES_RSA":
+                    # TODO: 共通鍵と公開鍵を使ったテキスト暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵と公開鍵暗号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "AES_PGP":
+                    # TODO: 共通鍵とPGP公開鍵を使ったテキスト暗号化ロジックを実装
+                    raise NotImplementedError("共通鍵とPGP公開鍵暗号化 (テキスト) は未実装です。")
                 log_message('info', "テキストが暗号化されました。")
-            elif mode == 'd':
-                if selected_key_method_internal == "password":
-                    processed_text = crypt_text.decrypt_text_with_password(input_text, password)
-                elif selected_key_method_internal == "AES":
-                    # TODO: AESキーファイルを使ったテキスト復号化ロジックを実装
-                    raise NotImplementedError("キーファイル事前生成型 (テキスト) は未実装です。")
-                elif selected_key_method_internal == "RSA":
-                    # TODO: RSA秘密鍵を使ったテキスト復号化ロジックを実装
-                    raise NotImplementedError("公開鍵暗号型 (テキスト) は未実装です。")
-
+            elif text_mode == 'd':
+                if selected_text_key_method_internal == "password":
+                    processed_text = crypt_text.decrypt_text_with_password(input_text, text_password)
+                elif selected_text_key_method_internal == "AES":
+                    # TODO: 共通鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("共通鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "RSA":
+                    # TODO: 秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("秘密鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "PGP":
+                    # TODO: PGP秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("PGP秘密鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "password_RSA":
+                    # TODO: パスワードと秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("パスワードと秘密鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "password_PGP":
+                    # TODO: パスワードとPGP秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("パスワードとPGP秘密鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "AES_RSA":
+                    # TODO: 共通鍵と秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("共通鍵と秘密鍵復号化 (テキスト) は未実装です。")
+                elif selected_text_key_method_internal == "AES_PGP":
+                    # TODO: 共通鍵とPGP秘密鍵を使ったテキスト復号化ロジックを実装
+                    raise NotImplementedError("共通鍵とPGP秘密鍵復号化 (テキスト) は未実装です。")
                 log_message('info', "テキストが復号化されました。")
-            
+
             self._update_output_text_area(processed_text)
             self.status_bar.config(text="テキスト処理完了")
             notifications.show_info("完了", "テキストの処理が完了しました。", parent=self)
@@ -532,7 +692,6 @@ class Application(tk.Tk):
         ログ表示ウィンドウを開く。
         """
         loggerconfig.show_log_window()
-
 
 if __name__ == "__main__":
     app = Application()
