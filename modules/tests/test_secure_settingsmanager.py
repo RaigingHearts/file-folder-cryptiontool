@@ -105,20 +105,19 @@ def test_save_secure_settings_io_error(mock_json_dump, mock_file_open, mock_logm
     mock_logmessages_log_handling.assert_called_once_with('error', f"セキュアな設定ファイルの保存中にエラーが発生しました: Permission denied", exc_info=True)
 
 
-@patch('os.path.exists', return_value=False)
-def test_load_secure_settings_not_exists(mock_exists, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
+@patch('builtins.open', side_effect=FileNotFoundError('File not found'))
+def test_load_secure_settings_not_exists(mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
     """load_secure_settingsがファイルが存在しない場合にデフォルト設定を返すかテスト"""
     loaded_settings = secure_settingsmanager.load_secure_settings()
     # appconfig.SECUREDEFAULT_SETTINGS の内容を期待
     assert loaded_settings == appconfig.SECUREDEFAULT_SETTINGS.copy()
     mock_secure_settingsmanager_check_appdata_path.assert_called_once()
-    mock_exists.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH)
-    mock_logmessages_log_handling.assert_called_once_with('warning', f"セキュアな設定ファイル '{appconfig.SECURESETTINGS_FILENAME}' が見つかりません。デフォルト設定をロードします。")
+    mock_file_open.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH, 'r', encoding='utf-8')
+    mock_logmessages_log_handling.assert_called_once_with('error', "セキュアな設定ファイルの読み込み中にエラーが発生しました: File not found", exc_info=True)
 
 @patch('builtins.open', new_callable=mock_open)
 @patch('json.load', return_value={"api_key": "encrypted_value"})
-@patch('os.path.exists', return_value=True)
-def test_load_secure_settings_success(mock_exists, mock_json_load, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
+def test_load_secure_settings_success(mock_json_load, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
     """load_secure_settingsが設定をJSONファイルから正しく読み込むかテスト"""
     test_settings = {"api_key": "encrypted_value"}
     mock_json_load.return_value = test_settings # json.loadの戻り値を設定
@@ -126,29 +125,25 @@ def test_load_secure_settings_success(mock_exists, mock_json_load, mock_file_ope
     loaded_settings = secure_settingsmanager.load_secure_settings()
     assert loaded_settings == test_settings
     mock_secure_settingsmanager_check_appdata_path.assert_called_once()
-    mock_exists.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH)
     mock_file_open.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH, 'r', encoding='utf-8')
     mock_json_load.assert_called_once_with(mock_file_open())
     mock_logmessages_log_handling.assert_called_once_with('info', f"セキュアな設定が '{appconfig.SECURESETTINGS_FILENAME}' から読み込まれました。")
 
 @patch('builtins.open', new_callable=mock_open)
 @patch('json.load', side_effect=json.JSONDecodeError("Expecting value", "", 0))
-@patch('os.path.exists', return_value=True)
-def test_load_secure_settings_json_decode_error(mock_exists, mock_json_load, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
+def test_load_secure_settings_json_decode_error(mock_json_load, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
     """load_secure_settingsがJSONDecodeErrorを適切に処理し、デフォルト設定を返すかテスト"""
     loaded_settings = secure_settingsmanager.load_secure_settings()
     # appconfig.SECUREDEFAULT_SETTINGS の内容を期待
     assert loaded_settings == appconfig.SECUREDEFAULT_SETTINGS.copy()
     mock_secure_settingsmanager_check_appdata_path.assert_called_once()
-    mock_exists.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH)
     mock_file_open.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH, 'r', encoding='utf-8')
     mock_json_load.assert_called_once_with(mock_file_open())
     mock_logmessages_log_handling.assert_called_once_with('error', "セキュアな設定ファイルの読み込み中にエラーが発生しました（JSON形式が無効です）: Expecting value: line 1 column 1 (char 0)", exc_info=True)
 
 @patch('builtins.open', new_callable=mock_open)
-@patch('os.path.exists', return_value=True)
 @patch('json.load', side_effect=IOError("Disk full"))
-def test_load_secure_settings_io_error(mock_json_load, mock_exists, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
+def test_load_secure_settings_io_error(mock_json_load, mock_file_open, mock_logmessages_log_handling, mock_secure_settingsmanager_check_appdata_path):
     """load_secure_settingsがIOErrorを適切に処理し、デフォルト設定を返すかテスト"""
     loaded_settings = secure_settingsmanager.load_secure_settings()
     # appconfig.SECUREDEFAULT_SETTINGS の内容を期待
