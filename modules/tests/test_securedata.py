@@ -64,7 +64,7 @@ def setup_teardown_securedata():
 def mock_logmessages_log_handling(mocker):
     """logmessages._get_logmessages_log_handling をモックするフィクスチャ"""
     mock_log_message = mocker.MagicMock()
-    mocker.patch('modules.logmessages._get_logmessages_log_handling', return_value=mock_log_message)
+    mocker.patch.object(secure_data, 'log_message', new=mock_log_message)
     return mock_log_message
 
 # --- テストケース ---
