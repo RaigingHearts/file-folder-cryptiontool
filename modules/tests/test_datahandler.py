@@ -38,7 +38,7 @@ def setup_teardown_datahandler():
 def mock_logger_config(mocker):
     """logmessages._get_logmessages_log_handling をモックするフィクスチャ"""
     mock_log_message = mocker.MagicMock()
-    mocker.patch('modules.logmessages._get_logmessages_log_handling', return_value=mock_log_message)
+    mocker.patch.object(datahandler, 'log_message', new=mock_log_message)
     return mock_log_message
 
 # --- テストケース ---
