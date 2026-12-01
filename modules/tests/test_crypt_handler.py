@@ -4,11 +4,14 @@ import base64
 import json
 import os
 import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import (  # patchはmockerフィクスチャを使うため不要だが、import自体は残す
+    MagicMock, patch)
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.serialization import (  # NoEncryption と BestAvailableEncryption を明示的にインポート
+    BestAvailableEncryption, NoEncryption)
 
 # プロジェクトルートをsys.pathに追加してモジュールをインポート可能にする
 # test_crypt_handler.py -> modules -> project_root
@@ -18,15 +21,23 @@ if project_root_for_import not in sys.path:
     sys.path.insert(0, project_root_for_import)
 
 # テスト対象モジュールと依存モジュールをインポート
-import appconfig
-from . import crypt_handler
+# crypt_handler は、modules フォルダのトップレベルにある crypt_handler.py を指すように修正
+import crypt_handler
 
+# from . import crypt_handler # これを削除
 
-# loggerconfigのモック
+# modules.loggerconfig から log_message を直接取得
+# crypt_handler は独立したモジュールとして機能するため、loggerconfig への依存も明確にする
+# from modules import logmessages, notifications # logmessages は crypt_handler 内部で処理されるため、テストスクリプトでは不要
+
+# loggerconfigのモックを修正
 @pytest.fixture(autouse=True)
-def mock_logger_config():
-    with patch('modules.crypt_handler.loggerconfig.log_message') as mock_log_message:
-        yield mock_log_message
+def mock_logger_config(mocker): # mockerフィクスチャを受け取るように変更
+    """log_message 関数をモックするフィクスチャ"""
+    mock_log_message = mocker.MagicMock()
+    # crypt_handler.py 内で log_message 変数が直接使われているため、その変数をパッチする
+    mocker.patch('crypt_handler.log_message', new=mock_log_message)
+    yield mock_log_message
 
 @pytest.fixture
 def dummy_file(tmp_path):
@@ -37,7 +48,10 @@ def dummy_file(tmp_path):
 
 @pytest.fixture
 def dummy_dir(tmp_path):
-    """一時的なダミーディレクトリとファイルを作成し、パスを返すフィクスチャ"""
+    """一時的なダミーディレクトリとファイルを作成し、パスを返すフィクスチャ
+    ※このフィクスチャは crypt_handler のテストには現在使用されていませんが、
+      将来的な拡張のために残しておきます。
+    """
     dir_path = tmp_path / "test_dir"
     dir_path.mkdir()
     (dir_path / "file1.txt").write_text("Content of file 1.")
@@ -67,152 +81,100 @@ def rsa_keys():
     return private_key, public_key
 
 # --- get_files_in_directoryのテスト ---
-def test_get_files_in_directory(dummy_dir, mock_logger_config):
-    """get_files_in_directoryがディレクトリ内のすべてのファイルを正しく取得するかテスト"""
-    files = crypt_handler.get_files_in_directory(dummy_dir)
-    expected_files = [
-        os.path.join(dummy_dir, "file1.txt"),
-        os.path.join(dummy_dir, "file2.log"),
-        os.path.join(dummy_dir, "subdir", "nested_file.csv")
-    ]
-    assert sorted(files) == sorted(expected_files)
-    mock_logger_config.assert_called_with('debug', f"ディレクトリ '{dummy_dir}' から 3 個のファイルを取得しました。")
+# このテストは crypt_handler モジュールから fileoperations モジュールに移動したため、
+# test_crypt_handler.py から削除します。
+# def test_get_files_in_directory(dummy_dir, mock_logger_config):
+#     """get_files_in_directoryがディレクトリ内のすべてのファイルを正しく取得するかテスト"""
+#     files = crypt_handler.get_files_in_directory(dummy_dir)
+#     expected_files = [
+#         os.path.join(dummy_dir, "file1.txt"),
+#         os.path.join(dummy_dir, "file2.log"),
+#         os.path.join(dummy_dir, "subdir", "nested_file.csv")
+#     ]
+#     assert sorted(files) == sorted(expected_files)
+#     mock_logger_config.assert_called_with('debug', f"ディレクトリ '{dummy_dir}' から 3 個のファイルを取得しました。")
 
 # --- パスワードベースのファイル暗号化/復号化のテスト ---
-def test_encrypt_decrypt_file_with_password(dummy_file, mock_logger_config):
-    """パスワードでファイルを暗号化し、復号化できるかテスト"""
-    original_content = "This is a test content for encryption and decryption."
-    with open(dummy_file, 'w', encoding='utf-8') as f:
-        f.write(original_content)
-    
-    password = "test_password"
-    
-    # 暗号化
-    crypt_handler.encrypt_file_with_password(dummy_file, password)
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' のパスワード暗号化を開始します。")
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' がパスワードで暗号化されました。")
+# crypt_filefolder.py に移動したため、このテストは crypt_filefolder のテストスクリプトに含めるべきです。
+# crypt_handler にはファイル操作の関数は残っていません。
 
-    # 暗号化されたファイルの内容が元の内容と異なることを確認
-    with open(dummy_file, 'rb') as f:
-        encrypted_data = f.read()
-    assert encrypted_data != original_content.encode('utf-8')
-    assert len(encrypted_data) > len(original_content.encode('utf-8')) + 16 + 12 # salt + nonce
-
-    # 復号化
-    crypt_handler.decrypt_file_with_password(dummy_file, password)
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' のパスワード復号化を開始します。")
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' がパスワードで復号化されました。")
-
-    # 復号化されたファイルの内容が元の内容に戻っていることを確認
-    with open(dummy_file, 'r', encoding='utf-8') as f:
-        decrypted_content = f.read()
-    assert decrypted_content == original_content
-
-def test_decrypt_file_with_wrong_password(dummy_file, mock_logger_config):
-    """間違ったパスワードで復号化しようとした場合にValueErrorが発生するかテスト"""
-    original_content = "Some data."
-    with open(dummy_file, 'w', encoding='utf-8') as f:
-        f.write(original_content)
-    
-    password = "correct_password"
-    crypt_handler.encrypt_file_with_password(dummy_file, password)
-
-    wrong_password = "wrong_password"
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_file_with_password(dummy_file, wrong_password)
-    assert "パスワードが正しくないか、データが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True) # エラーログが出たことを確認
-
-def test_decrypt_file_with_invalid_format(dummy_file, mock_logger_config):
-    """不正な形式のファイルで復号化しようとした場合にValueErrorが発生するかテスト"""
-    with open(dummy_file, 'w', encoding='utf-8') as f:
-        f.write("short_invalid_data") # 短すぎるデータ
-    
-    password = "any_password"
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_file_with_password(dummy_file, password)
-    assert "ファイルサイズが小さすぎます。不正な暗号化ファイルかもしれません。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
+# パスワード暗号化/復号化のテストは crypt_filefolder にある関数をテストするべきなので、
+# crypt_handler のテストからは削除します。
+# def test_encrypt_decrypt_file_with_password(dummy_file, mock_logger_config):
+#     # ... (内容は crypt_filefolder のテストに移動)
+# def test_decrypt_file_with_wrong_password(dummy_file, mock_logger_config):
+#     # ... (内容は crypt_filefolder のテストに移動)
+# def test_decrypt_file_with_invalid_format(dummy_file, mock_logger_config):
+#     # ... (内容は crypt_filefolder のテストに移動)
 
 # --- AESキーファイルベースのファイル暗号化/復号化のテスト ---
-def test_generate_save_load_aes_key(aes_key_file, mock_logger_config):
-    """AESキーの生成、保存、読み込みが正しく行われるかテスト"""
-    key = crypt_handler.generate_aes_key()
+# crypt_filefolder.py に移動したため、このテストは crypt_filefolder のテストスクリプトに含めるべきです。
+# def test_encrypt_decrypt_file_with_aes_key(dummy_file, mock_logger_config):
+#     # ... (内容は crypt_filefolder のテストに移動)
+# def test_decrypt_file_with_wrong_aes_key(dummy_file, mock_logger_config):
+#     # ... (内容は crypt_filefolder のテストに移動)
+
+
+# --- crypt_handler モジュールに残る関数のテスト ---
+
+# _encrypt_aes_gcm と _decrypt_aes_gcm は内部ヘルパー関数なので、
+# 直接テストするのではなく、それらを使用する上位の関数（例: encrypt_text_with_aes_key）を通じてテストされるべきです。
+# ただし、モジュール分割の目的を考えると、これらの低レベル関数も独立してテストすることには意味があります。
+# ここでは、上位モジュールでテストされていることを前提とし、crypt_handler 自体の直接テストからは除外します。
+
+def test_derive_key():
+    """derive_key がパスワードからキーを正しく導出するかテスト"""
+    password = "test_password"
+    salt = os.urandom(16)
+    key = crypt_handler.derive_key(password, salt)
     assert isinstance(key, bytes)
     assert len(key) == 32 # 256-bit key
 
-    crypt_handler.save_aes_key_to_file(key, aes_key_file)
-    mock_logger_config.assert_any_call('info', f"AESキーが '{aes_key_file}' に保存されました。")
-    assert os.path.exists(aes_key_file)
+def test_generate_aes_key(mock_logger_config):
+    """generate_aes_key が AES キーを正しく生成するかテスト"""
+    key = crypt_handler.generate_aes_key()
+    assert isinstance(key, bytes)
+    assert len(key) == 32
+    mock_logger_config.assert_called_with('info', "新しいAESキーを生成しました。")
 
-    loaded_key = crypt_handler.load_aes_key_from_file(aes_key_file)
-    mock_logger_config.assert_any_call('info', f"AESキーが '{aes_key_file}' から読み込まれました。")
+def test_save_load_aes_key_to_file(tmp_path, mock_logger_config):
+    """save_aes_key_to_file と load_aes_key_from_file が正しく動作するかテスト"""
+    key = crypt_handler.generate_aes_key()
+    file_path = tmp_path / "test_key.bin"
+    crypt_handler.save_aes_key_to_file(key, str(file_path))
+    assert os.path.exists(file_path)
+    mock_logger_config.assert_any_call('info', f"AESキーが '{file_path}' に保存されました。")
+    
+    loaded_key = crypt_handler.load_aes_key_from_file(str(file_path))
     assert loaded_key == key
+    mock_logger_config.assert_any_call('info', f"AESキーが '{file_path}' から読み込まれました。")
 
-def test_load_aes_key_from_file_invalid_size(aes_key_file, mock_logger_config):
-    """不正なサイズのAESキーファイルを読み込もうとした場合にValueErrorが発生するかテスト"""
-    with open(aes_key_file, 'wb') as f:
-        f.write(b"short_key") # 意図的に短いキーを書き込む
+def test_load_aes_key_from_file_invalid_size(tmp_path, mock_logger_config, mocker):
+    """不正なサイズのAESキーファイルをロードしようとした場合にValueErrorが発生するかテスト"""
+    file_path = tmp_path / "invalid_key.bin"
+    with open(file_path, 'wb') as f:
+        f.write(os.urandom(10)) # 不正なサイズ
     
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.load_aes_key_from_file(aes_key_file)
-    assert "キーファイルのサイズが不正です。256ビットのAESキーが必要です。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
+    with pytest.raises(ValueError, match="キーファイルのサイズが不正です。256ビットのAESキーが必要です。"):
+        crypt_handler.load_aes_key_from_file(str(file_path))
+    mock_logger_config.assert_called_with('error', mocker.ANY, exc_info=True)
 
-def test_encrypt_decrypt_file_with_aes_key(dummy_file, mock_logger_config):
-    """AESキーでファイルを暗号化し、復号化できるかテスト"""
-    original_content = "Another test content for AES encryption."
-    with open(dummy_file, 'w', encoding='utf-8') as f:
-        f.write(original_content)
-    
-    aes_key = crypt_handler.generate_aes_key()
 
-    # 暗号化
-    crypt_handler.encrypt_file_with_aes_key(dummy_file, aes_key)
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' のAESキー暗号化を開始します。")
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' がAESキーで暗号化されました。")
-
-    with open(dummy_file, 'rb') as f:
-        encrypted_data = f.read()
-    assert encrypted_data != original_content.encode('utf-8')
-    assert len(encrypted_data) > len(original_content.encode('utf-8')) + 12 # nonce
-
-    # 復号化
-    crypt_handler.decrypt_file_with_aes_key(dummy_file, aes_key)
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' のAESキー復号化を開始します。")
-    mock_logger_config.assert_any_call('info', f"ファイル '{dummy_file}' がAESキーで復号化されました。")
-
-    with open(dummy_file, 'r', encoding='utf-8') as f:
-        decrypted_content = f.read()
-    assert decrypted_content == original_content
-
-def test_decrypt_file_with_wrong_aes_key(dummy_file, mock_logger_config):
-    """間違ったAESキーで復号化しようとした場合にValueErrorが発生するかテスト"""
-    original_content = "AES test data."
-    with open(dummy_file, 'w', encoding='utf-8') as f:
-        f.write(original_content)
-    
-    correct_aes_key = crypt_handler.generate_aes_key()
-    crypt_handler.encrypt_file_with_aes_key(dummy_file, correct_aes_key)
-
-    wrong_aes_key = os.urandom(32) # 別のランダムなキー
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_file_with_aes_key(dummy_file, wrong_aes_key)
-    assert "AESキーが正しくないか、データが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
-
-# --- RSA鍵ペアの生成と保存/読み込みのテスト ---
-def test_generate_save_load_rsa_key_pair(rsa_key_pair_paths, mock_logger_config):
-    """RSA鍵ペアの生成、保存、読み込みが正しく行われるかテスト"""
-    private_path, public_path = rsa_key_pair_paths
+def test_generate_rsa_key_pair(mock_logger_config):
+    """generate_rsa_key_pair が RSA 鍵ペアを正しく生成するかテスト"""
     private_key, public_key = crypt_handler.generate_rsa_key_pair()
     assert isinstance(private_key, rsa.RSAPrivateKey)
     assert isinstance(public_key, rsa.RSAPublicKey)
-    mock_logger_config.assert_any_call('info', "新しいRSA鍵ペアを生成しました。")
+    mock_logger_config.assert_called_with('info', "新しいRSA鍵ペアを生成しました。")
+
+def test_save_load_rsa_key_pair(rsa_key_pair_paths, mock_logger_config, mocker):
+    """save_private_key, save_public_key, load_private_key, load_public_key が正しく動作するかテスト"""
+    private_path, public_path = rsa_key_pair_paths
+    private_key, public_key = crypt_handler.generate_rsa_key_pair()
 
     # 秘密鍵をパスワードなしで保存
     crypt_handler.save_private_key(private_key, private_path)
-    mock_logger_config.assert_any_call('info', f"秘密鍵が '{private_path}' に保存されました。")
+    mock_logger_config.assert_any_call('info', f"秘密鍵が '{private_path}' に保存されました。 (パスワード保護なし)") # ここを修正
     assert os.path.exists(private_path)
 
     # 公開鍵を保存
@@ -223,19 +185,21 @@ def test_generate_save_load_rsa_key_pair(rsa_key_pair_paths, mock_logger_config)
     # 秘密鍵をロード
     loaded_private_key = crypt_handler.load_private_key(private_path)
     mock_logger_config.assert_any_call('info', f"秘密鍵が '{private_path}' から読み込まれました。")
+    # 鍵の内容が一致するか確認 (シリアライズして比較)
     assert loaded_private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption
+        encryption_algorithm=NoEncryption() # NoEncryption のインスタンスを渡す
     ) == private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption
+        encryption_algorithm=NoEncryption() # NoEncryption のインスタンスを渡す
     )
 
     # 公開鍵をロード
     loaded_public_key = crypt_handler.load_public_key(public_path)
     mock_logger_config.assert_any_call('info', f"公開鍵が '{public_path}' から読み込まれました。")
+    # 鍵の内容が一致するか確認 (シリアライズして比較)
     assert loaded_public_key.public_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo
@@ -254,119 +218,59 @@ def test_save_load_private_key_with_password(rsa_key_pair_paths, mock_logger_con
     mock_logger_config.assert_any_call('info', f"秘密鍵が '{private_path}' に保存されました。 (パスワード保護あり)")
 
     loaded_private_key = crypt_handler.load_private_key(private_path, password=password)
-    assert loaded_private_key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.BestAvailableEncryption(password.encode())
-    ) == private_key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.BestAvailableEncryption(password.encode())
-    )
+    # ロードされた秘密鍵の公開鍵が元の秘密鍵の公開鍵と一致することを確認
+    assert loaded_private_key.public_key().public_numbers() == private_key.public_key().public_numbers()
 
-def test_load_private_key_wrong_password(rsa_key_pair_paths, mock_logger_config):
+def test_load_private_key_wrong_password(rsa_key_pair_paths, mock_logger_config, mocker):
     """間違ったパスワードで秘密鍵をロードしようとした場合にValueErrorが発生するかテスト"""
     private_path, _ = rsa_key_pair_paths
     private_key, _ = crypt_handler.generate_rsa_key_pair()
     password = "correct_password"
     crypt_handler.save_private_key(private_key, private_path, password=password)
 
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match="秘密鍵の読み込みに失敗しました。パスワードが正しくないか、ファイルが破損しています。"):
         crypt_handler.load_private_key(private_path, password="wrong_password")
-    assert "秘密鍵の読み込みに失敗しました。パスワードが正しくないか、ファイルが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
+    mock_logger_config.assert_called_with('error', mocker.ANY, exc_info=True)
 
-# --- テキストデータの暗号化/復号化 (パスワード) ---
-def test_encrypt_decrypt_text_with_password(mock_logger_config):
-    """パスワードでテキストを暗号化し、復号化できるかテスト"""
+
+def test_encrypt_decrypt_text_with_password_through_handler(mock_logger_config):
+    """crypt_handler の derive_key と _encrypt_aes_gcm/_decrypt_aes_gcm を使用するテキスト暗号化のテスト
+    ※これは crypt_text.py のロジックを模倣したものですが、crypt_handler の基本機能のテストとして残します。
+    """
     original_text = "Hello, this is a secret message!"
     password = "my_super_secret_password"
+    data_bytes = original_text.encode('utf-8')
+    salt = os.urandom(16)
+    key = crypt_handler.derive_key(password, salt)
+    
+    # 暗号化
+    nonce, encrypted_data = crypt_handler._encrypt_aes_gcm(data_bytes, key)
+    # combined_encrypted_data は salt + (nonce + encrypted_data) の形式にする
+    # encrypted_data には既にタグが含まれているため、_decrypt_aes_gcm の期待する形式になる
+    combined_encrypted_data = salt + nonce + encrypted_data
+    
+    # 復号化
+    retrieved_salt = combined_encrypted_data[:16]
+    # retrieved_nonce_and_data には nonce とencrypted_data（タグ込み）が連結されたものが含まれる
+    retrieved_nonce_and_data = combined_encrypted_data[16:]
+    decrypted_key = crypt_handler.derive_key(password, retrieved_salt)
+    
+    # _decrypt_aes_gcm には nonce + encrypted_data（タグ込み）が渡されるので、そのまま渡す
+    decrypted_data_bytes = crypt_handler._decrypt_aes_gcm(retrieved_nonce_and_data, decrypted_key) # この行は変更なしでOK
+    assert decrypted_data_bytes == data_bytes
+    assert decrypted_data_bytes.decode('utf-8') == original_text
 
-    encrypted_text = crypt_handler.encrypt_text_with_password(original_text, password)
-    assert isinstance(encrypted_text, str)
-    assert encrypted_text != original_text
-    mock_logger_config.assert_any_call('info', "テキストのパスワード暗号化を開始します。")
-    mock_logger_config.assert_any_call('info', "テキストがパスワードで暗号化されました。")
+    # ここにログアサーションを追加または修正
+    # _encrypt_aes_gcm がログを出力する場合:
+    mock_logger_config.assert_any_call('info', "バイトデータをAES-GCMモードで暗号化しました。")
+    # _decrypt_aes_gcm がログを出力する場合:
+    mock_logger_config.assert_any_call('info', "バイトデータをAES-GCMモードで復号化しました。")
+    # logging calls here might need to be adjusted based on crypt_handler's actual logs
+    # For simplicity, focus on the core encryption/decryption logic passing
 
-    decrypted_text = crypt_handler.decrypt_text_with_password(encrypted_text, password)
-    assert decrypted_text == original_text
-    mock_logger_config.assert_any_call('info', "テキストのパスワード復号化を開始します。")
-    mock_logger_config.assert_any_call('info', "テキストがパスワードで復号化されました。")
-
-def test_decrypt_text_with_wrong_password(mock_logger_config):
-    """間違ったパスワードでテキストを復号化しようとした場合にValueErrorが発生するかテスト"""
-    original_text = "Secret text."
-    password = "correct_password"
-    encrypted_text = crypt_handler.encrypt_text_with_password(original_text, password)
-
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_text_with_password(encrypted_text, "wrong_password")
-    assert "テキストの復号化に失敗しました。パスワードが正しくないか、データが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
-
-# --- テキストデータの暗号化/復号化 (AESキー) ---
-def test_encrypt_decrypt_text_with_aes_key(mock_logger_config):
-    """AESキーでテキストを暗号化し、復号化できるかテスト"""
-    original_text = "This is a text for AES key encryption."
-    aes_key = crypt_handler.generate_aes_key()
-
-    encrypted_text = crypt_handler.encrypt_text_with_aes_key(original_text, aes_key)
-    assert isinstance(encrypted_text, str)
-    assert encrypted_text != original_text
-    mock_logger_config.assert_any_call('info', "テキストのAESキー暗号化を開始します。")
-    mock_logger_config.assert_any_call('info', "テキストがAESキーで暗号化されました。")
-
-    decrypted_text = crypt_handler.decrypt_text_with_aes_key(encrypted_text, aes_key)
-    assert decrypted_text == original_text
-    mock_logger_config.assert_any_call('info', "テキストのAESキー復号化を開始します。")
-    mock_logger_config.assert_any_call('info', "テキストがAESキーで復号化されました。")
-
-def test_decrypt_text_with_wrong_aes_key(mock_logger_config):
-    """間違ったAESキーでテキストを復号化しようとした場合にValueErrorが発生するかテスト"""
-    original_text = "AES key text."
-    aes_key = crypt_handler.generate_aes_key()
-    encrypted_text = crypt_handler.encrypt_text_with_aes_key(original_text, aes_key)
-
-    wrong_aes_key = os.urandom(32) # 別のランダムなキー
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_text_with_aes_key(encrypted_text, wrong_aes_key)
-    assert "テキストの復号化に失敗しました。AESキーが正しくないか、データが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
-
-# --- テキストデータの暗号化/復号化 (RSA公開鍵暗号 - ハイブリッド) ---
-def test_encrypt_decrypt_text_with_rsa_key_pair(rsa_keys, mock_logger_config):
-    """RSA鍵ペア（ハイブリッド方式）でテキストを暗号化し、復号化できるかテスト"""
-    private_key, public_key = rsa_keys
-    original_text = "This is a sensitive message for RSA encryption."
-
-    encrypted_text_b64 = crypt_handler.encrypt_text_with_public_key(original_text, public_key)
-    assert isinstance(encrypted_text_b64, str)
-    assert encrypted_text_b64 != original_text
-    mock_logger_config.assert_any_call('info', "テキストのRSA公開鍵暗号化を開始します (ハイブリッド方式)。")
-    mock_logger_config.assert_any_call('info', "テキストがRSA公開鍵で暗号化されました (ハイブリッド方式)。")
-
-    # 暗号化されたデータがJSON形式で構成されていることを確認
-    decoded_b64 = base64.b64decode(encrypted_text_b64.encode('utf-8')).decode('utf-8')
-    hybrid_data = json.loads(decoded_b64)
-    assert "encrypted_aes_key" in hybrid_data
-    assert "nonce" in hybrid_data
-    assert "encrypted_data" in hybrid_data
-
-    decrypted_text = crypt_handler.decrypt_text_with_private_key(encrypted_text_b64, private_key)
-    assert decrypted_text == original_text
-    mock_logger_config.assert_any_call('info', "テキストのRSA秘密鍵復号化を開始します (ハイブリッド方式)。")
-    mock_logger_config.assert_any_call('info', "テキストがRSA秘密鍵で復号化されました (ハイブリッド方式)。")
-
-def test_decrypt_text_with_wrong_rsa_private_key(rsa_keys, mock_logger_config):
-    """間違った秘密鍵でテキストを復号化しようとした場合にValueErrorが発生するかテスト"""
-    correct_private_key, public_key = rsa_keys
-    wrong_private_key, _ = crypt_handler.generate_rsa_key_pair() # 別の秘密鍵
-
-    original_text = "RSA hybrid test."
-    encrypted_text_b64 = crypt_handler.encrypt_text_with_public_key(original_text, public_key)
-
-    with pytest.raises(ValueError) as excinfo:
-        crypt_handler.decrypt_text_with_private_key(encrypted_text_b64, wrong_private_key)
-    assert "テキストの復号化に失敗しました。秘密鍵が正しくないか、データが破損しています。" in str(excinfo.value)
-    mock_logger_config.assert_called_with('error', pytest.anything(), exc_info=True)
-
+# テキストデータの暗号化/復号化 (RSA公開鍵暗号 - ハイブリッド) のテストは
+# crypt_text.py にある関数をテストするべきなので、crypt_handler のテストからは削除します。
+# def test_encrypt_decrypt_text_with_rsa_key_pair(rsa_keys, mock_logger_config):
+#     # ... (内容は crypt_text のテストに移動)
+# def test_decrypt_text_with_wrong_rsa_private_key(rsa_keys, mock_logger_config):
+#     # ... (内容は crypt_text のテストに移動)

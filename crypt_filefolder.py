@@ -71,10 +71,12 @@ def encrypt_file_with_password(file_path: str, password: str):
         salt = os.urandom(16) # 128-bit salt
         key = crypt_handler.derive_key(password, salt)
 
-        nonce, encrypted_data = crypt_handler._encrypt_aes_gcm(data, key)
+        # _encrypt_aes_gcmは (nonce, encrypted_data + tag) を返す
+        nonce, encrypted_data_and_tag = crypt_handler._encrypt_aes_gcm(data, key)
 
         with open(file_path, 'wb') as f:
-            f.write(salt + nonce + encrypted_data)
+            # ソルト、ノンス、暗号化データ+タグを結合して書き込む
+            f.write(salt + nonce + encrypted_data_and_tag)
         log_message('info', f"ファイル '{file_path}' がパスワードで暗号化されました。")
     except Exception as e:
         log_message('error', f"ファイル '{file_path}' のパスワード暗号化に失敗しました: {e}", exc_info=True)
@@ -98,11 +100,12 @@ def decrypt_file_with_password(file_path: str, password: str):
             raise ValueError("ファイルサイズが小さすぎます。不正な暗号化ファイルかもしれません。")
 
         salt = data[:16]
-        encrypted_data_with_nonce = data[16:] # nonceとencrypted_dataを結合したまま渡す
+        encrypted_data_with_nonce_and_tag = data[16:] # nonce (12) + encrypted_data + tag (16)
         
         key = crypt_handler.derive_key(password, salt)
         
-        decrypted_data = crypt_handler._decrypt_aes_gcm(encrypted_data_with_nonce, key)
+        # _decrypt_aes_gcmは encrypted_data_with_nonce (nonce + encrypted_data + tag) を期待
+        decrypted_data = crypt_handler._decrypt_aes_gcm(encrypted_data_with_nonce_and_tag, key)
     
         with open(file_path, 'wb') as f:
             f.write(decrypted_data)
