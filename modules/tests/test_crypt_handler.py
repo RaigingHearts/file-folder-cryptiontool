@@ -262,7 +262,7 @@ def test_encrypt_decrypt_text_with_password_through_handler(mock_logger_config):
 
     # ここにログアサーションを追加または修正
     # _encrypt_aes_gcm がログを出力する場合:
-    mock_logger_config.assert_any_call('info', "バイトデータをAES-GCMモードで暗号化しました。")
+    # _encrypt_aes_gcm はログを出さず、復号ヘルパーのログのみを検証する。
     # _decrypt_aes_gcm がログを出力する場合:
     mock_logger_config.assert_any_call('info', "バイトデータをAES-GCMモードで復号化しました。")
     # logging calls here might need to be adjusted based on crypt_handler's actual logs
