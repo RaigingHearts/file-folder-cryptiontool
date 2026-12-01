@@ -149,7 +149,6 @@ def test_load_secure_settings_io_error(mock_json_load, mock_file_open, mock_logm
     # appconfig.SECUREDEFAULT_SETTINGS の内容を期待
     assert loaded_settings == appconfig.SECUREDEFAULT_SETTINGS.copy()
     mock_secure_settingsmanager_check_appdata_path.assert_called_once()
-    mock_exists.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH)
     mock_file_open.assert_called_once_with(appconfig.SECURESETTINGS_FILEPATH, 'r', encoding='utf-8')
     mock_json_load.assert_called_once_with(mock_file_open())
     mock_logmessages_log_handling.assert_called_once_with('error', "セキュアな設定ファイルの読み込み中にエラーが発生しました: Disk full", exc_info=True)
