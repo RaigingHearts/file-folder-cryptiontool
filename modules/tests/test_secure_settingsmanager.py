@@ -66,9 +66,7 @@ def setup_teardown_secure_settings():
 # logmessagesモジュールの_get_logmessages_log_handling関数をモック
 @pytest.fixture(autouse=True)
 def mock_logmessages_log_handling():
-    with patch('modules.logmessages._get_logmessages_log_handling') as mock_get_log_handling:
-        mock_log_message = MagicMock()
-        mock_get_log_handling.return_value = mock_log_message
+    with patch.object(secure_settingsmanager, 'log_message') as mock_log_message:
         yield mock_log_message
 
 # secure_settingsmanager.py の check_appdata_path をモックする
@@ -77,7 +75,7 @@ def mock_secure_settingsmanager_check_appdata_path():
     # secure_settingsmanager.py 内の check_appdata_path をモックする
     with patch('modules.secure_settingsmanager.check_appdata_path') as mock_check:
         # デフォルトで成功したと見せかける (ただし、この関数は戻り値がないため、呼び出しをアサートするのみ)
-        mock_check.return_value = None # check_appdata_path は現在戻り値がないためNoneでOK
+        mock_check.return_value = True # 保存・読み込み成功系ではディレクトリ確認を成功させる
         yield mock_check
 
 @patch('builtins.open', new_callable=mock_open)
