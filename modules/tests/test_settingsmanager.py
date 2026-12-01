@@ -58,9 +58,7 @@ def setup_teardown_settings():
 # logmessagesモジュールの_get_logmessages_log_handling関数をモック
 @pytest.fixture(autouse=True)
 def mock_logmessages_log_handling():
-    with patch('modules.logmessages._get_logmessages_log_handling') as mock_get_log_handling:
-        mock_log_message = MagicMock()
-        mock_get_log_handling.return_value = mock_log_message
+    with patch.object(settingsmanager, 'log_message') as mock_log_message:
         yield mock_log_message
 
 # settingsmanager.check_appdata_path をモックするフィクスチャを追加
