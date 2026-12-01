@@ -22,9 +22,7 @@ from modules import logmessages, notifications
 @pytest.fixture(autouse=True)
 def mock_logger_config():
     """logmessages._get_logmessages_log_handling をモックするフィクスチャ"""
-    with patch('modules.logmessages._get_logmessages_log_handling') as mock_get_log_handling_func:
-        mock_log_message = MagicMock()
-        mock_get_log_handling_func.return_value = mock_log_message
+    with patch.object(notifications, 'log_message') as mock_log_message:
         yield mock_log_message
 
 @pytest.fixture
