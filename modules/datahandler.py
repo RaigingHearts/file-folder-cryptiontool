@@ -1,17 +1,19 @@
-# file-folder-cryptiontool\modules\datahandler.py
+# file-folder-cryptiontool\\modules\\datahandler.py
 
 # モジュール識別子: datahandler.py # コピーペースト作業での識別用。除去しないこと
 
 """
-JSONデータの整形とJSONファイルへの保存を行うモジュールスクリプト。
+JSONデータの整形とJSONファイルへの保存・読込を行うモジュールスクリプト。
 汎用性：最高 / モジュールタイプ：単体モジュール
 
 利用したいPythonスクリプトへインポートして利用可能:
 "from modules import datahandler"
 
 メソッド構成:
-├── "JSONデータを整形してJSONファイルに保存するメソッド"
-│   └── "def save_json_to_file(data, filename, output_dir=None):"
+├── "JSONデータをファイルから読み込むメソッド"
+│   └── "def read_json_file(path):"
+└── "JSONデータを整形してJSONファイルに保存するメソッド"
+    └── "def save_json_to_file(data, filename, output_dir=None):"
 コピペ編集用罫線 '━┃┏┓┛┗┣┳┫┻╋' '─│┌┐┘└├┬┤┴┼'
 """
 
@@ -24,6 +26,31 @@ import sys
 from modules import logmessages
 
 log_message = logmessages._get_logmessages_log_handling()
+
+
+def read_json_file(path):
+    """
+    UTF-8のJSONファイルを読み込み、JSON値そのものを返す。
+
+    Args:
+        path (str or os.PathLike): 読み込むJSONファイルのパス。
+
+    Returns:
+        object: JSONとしてデコードされた値。null、空リスト、空オブジェクト等も
+            正常なJSON値として返す。
+
+    Raises:
+        FileNotFoundError: ファイルが存在しない場合。
+        json.JSONDecodeError: JSON構文が不正な場合。
+        UnicodeDecodeError: UTF-8としてデコードできない場合。
+        OSError: その他のファイルI/Oに失敗した場合。
+
+    例外は呼出側で種類に応じて処理できるよう、そのまま伝播させる。
+    YouTube等のアプリケーション固有の構造検証は行わない。
+    """
+    with open(path, 'r', encoding='utf-8') as file:
+        return json.load(file)
+
 
 def save_json_to_file(data: dict, filename: str, output_dir: str | None = None) -> bool:
     """
