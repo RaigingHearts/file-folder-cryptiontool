@@ -8,13 +8,6 @@ JSONデータの整形とJSONファイルへの保存・読込を行うモジュ
 
 利用したいPythonスクリプトへインポートして利用可能:
 "from modules import datahandler"
-
-メソッド構成:
-├── "JSONデータをファイルから読み込むメソッド"
-│   └── "def read_json_file(path):"
-└── "JSONデータを整形してJSONファイルに保存するメソッド"
-    └── "def save_json_to_file(data, filename, output_dir=None):"
-コピペ編集用罫線 '━┃┏┓┛┗┣┳┫┻╋' '─│┌┐┘└├┬┤┴┼'
 """
 
 from __future__ import annotations
@@ -22,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 
 from modules import logmessages
 
@@ -29,68 +23,68 @@ log_message = logmessages._get_logmessages_log_handling()
 
 
 def read_json_file(path):
-    """
-    UTF-8のJSONファイルを読み込み、JSON値そのものを返す。
-
-    Args:
-        path (str or os.PathLike): 読み込むJSONファイルのパス。
-
-    Returns:
-        object: JSONとしてデコードされた値。null、空リスト、空オブジェクト等も
-            正常なJSON値として返す。
-
-    Raises:
-        FileNotFoundError: ファイルが存在しない場合。
-        json.JSONDecodeError: JSON構文が不正な場合。
-        UnicodeDecodeError: UTF-8としてデコードできない場合。
-        OSError: その他のファイルI/Oに失敗した場合。
-
-    例外は呼出側で種類に応じて処理できるよう、そのまま伝播させる。
-    YouTube等のアプリケーション固有の構造検証は行わない。
-    """
+    """UTF-8のJSONファイルを読み込み、デコードされたJSON値を返す。"""
     with open(path, 'r', encoding='utf-8') as file:
         return json.load(file)
 
 
-def save_json_to_file(data: dict, filename: str, output_dir: str | None = None) -> bool:
-    """
-    JSONデータを整形してJSONファイルに保存する。
+def write_json_file(path, data):
+    """JSON値をUTF-8で保存する。例外は呼出側へ伝播する。"""
+    with open(path, 'w', encoding='utf-8', newline='') as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
 
-    Args:
-        data (dict): 保存するJSONデータ。
-        filename (str): 保存するファイル名。
-        output_dir (str, optional): 出力先のディレクトリパス。Noneの場合、実行スクリプトのディレクトリ。
 
-    Returns:
-        bool: ファイルの保存が成功した場合はTrue、失敗した場合はFalse。
+def write_json_file_atomic(path, data):
+    """JSON値を同一ディレクトリ内の一時ファイルへ書き、成功後に置換する。"""
+    directory = os.path.dirname(os.path.abspath(path))
+    basename = os.path.basename(path)
+    temp_path = None
+    try:
+        descriptor, temp_path = tempfile.mkstemp(
+            prefix="." + basename + ".", suffix=".tmp", dir=directory
+        )
+        with os.fdopen(descriptor, 'w', encoding='utf-8', newline='') as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temp_path, path)
+        temp_path = None
+    finally:
+        if temp_path is not None:
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+
+
+def save_json_to_file(data: dict, filename: str, output_dir: str = None) -> bool:
     """
-    file_path = ""
-    try: # ここにTypeErrorを捕捉するためのtryブロックを追加
+    既存互換API。保存成功時True、失敗時Falseを返す既存契約を維持する。
+    """
+    try:
         if output_dir:
-            # 指定された出力ディレクトリが存在しない場合、作成を試みる
             if not os.path.exists(output_dir):
                 try:
                     os.makedirs(output_dir)
-                    log_message('info', f"出力ディレクトリ '{output_dir}' を作成しました。")
+                    log_message('info', "出力ディレクトリ '{}' を作成しました。".format(output_dir))
                 except OSError as e:
-                    log_message('error', f"ディレクトリ '{output_dir}' の作成中にエラーが発生しました: {e}", exc_info=True)
+                    log_message('error', "ディレクトリ '{}' の作成中にエラーが発生しました: {}".format(output_dir, e), exc_info=True)
                     return False
             file_path = os.path.join(output_dir, filename)
         else:
-            # output_dirが指定されない場合、実行スクリプトのディレクトリを基準とする
             current_dir = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__))
             file_path = os.path.join(current_dir, filename)
 
-        with open(file_path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=4, ensure_ascii=False)
-        log_message('info', f"JSONデータが '{file_path}' に保存されました。") # フルパスでログを出す
+        with open(file_path, 'w', encoding='utf-8') as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+        log_message('info', "JSONデータが '{}' に保存されました。".format(file_path))
         return True
     except IOError as e:
-        log_message('error', f"JSONファイルの保存中にエラーが発生しました: {e}", exc_info=True)
+        log_message('error', "JSONファイルの保存中にエラーが発生しました: {}".format(e), exc_info=True)
         return False
-    except TypeError as e: # 追加：JSONシリアライズエラーやパス結合エラーを捕捉
-        log_message('error', f"JSONデータの整形またはパス結合中にエラーが発生しました: {e}", exc_info=True)
+    except TypeError as e:
+        log_message('error', "JSONデータの整形またはパス結合中にエラーが発生しました: {}".format(e), exc_info=True)
         return False
     except Exception as e:
-        log_message('error', f"JSONファイルの保存中に予期せぬエラーが発生しました: {e}", exc_info=True)
+        log_message('error', "JSONファイルの保存中に予期せぬエラーが発生しました: {}".format(e), exc_info=True)
         return False
