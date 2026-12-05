@@ -1,4 +1,4 @@
-# file-folder-cryptiontool\modules\fileoperations.py
+# file-folder-cryptiontool\\modules\\fileoperations.py
 
 # モジュール識別子: fileoperations.py # コピーペースト作業での識別用。除去しないこと
 
@@ -8,76 +8,87 @@
 
 利用したいPythonスクリプトへインポートして利用可能:
 "from modules import fileoperations"
-
-メソッド構成:
-├── "指定されたファイルをOSの既定のアプリケーションで開くメソッド"
-│   └── "def open_file_in_default_app(filepath):"
-├── "ディレクトリ内のすべてのファイルパスを取得する"
-│   └── "def get_files_in_directory(directory):"
-コピペ編集用罫線 '━┃┏┓┛┗┣┳┫┻╋' '─│┌┐┘└├┬┤┴┼'
 """
 
 from __future__ import annotations
 
 import os
 import sys
+import tempfile
 
 from modules import logmessages
 
 log_message = logmessages._get_logmessages_log_handling()
 
+
+def read_text_file(path):
+    """UTF-8テキストファイルを読み込む。I/O・デコード例外はそのまま伝播する。"""
+    with open(path, "r", encoding="utf-8") as file:
+        return file.read()
+
+
+def write_text_file(path, content):
+    """UTF-8テキストファイルを書き込む。親ディレクトリは自動作成しない。"""
+    with open(path, "w", encoding="utf-8", newline="") as file:
+        file.write(content)
+
+
+def write_text_file_atomic(path, content):
+    """同一ディレクトリ内の一時ファイルを使い、UTF-8テキストを置換保存する。"""
+    directory = os.path.dirname(os.path.abspath(path))
+    basename = os.path.basename(path)
+    temp_path = None
+    try:
+        descriptor, temp_path = tempfile.mkstemp(
+            prefix="." + basename + ".", suffix=".tmp", dir=directory
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temp_path, path)
+        temp_path = None
+    finally:
+        if temp_path is not None:
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+
+
 def open_file_in_default_app(filepath: str) -> bool:
-    """
-    指定されたファイルをOSのデフォルトアプリケーションで開く。
-
-    Args:
-        filepath (str): 開くファイルの絶対パスまたは相対パス。
-
-    Returns:
-        bool: ファイルを開く処理が成功した場合はTrue、失敗した場合はFalse。
-    """
+    """指定されたファイルをOSのデフォルトアプリケーションで開く。"""
     if os.path.exists(filepath):
         try:
             if sys.platform == "win32":
-                os.startfile(filepath) # Windowsの場合
+                os.startfile(filepath)
             elif sys.platform == "darwin":
-                os.system(f"open {filepath}") # macOSの場合
+                os.system("open {}".format(filepath))
             else:
-                os.system(f"xdg-open {filepath}") # Linuxの場合
-            log_message('info', f"ファイル '{filepath}' をデフォルトアプリケーションで開きました。")
+                os.system("xdg-open {}".format(filepath))
+            log_message('info', "ファイル '{}' をデフォルトアプリケーションで開きました。".format(filepath))
             return True
         except Exception as e:
-            log_message('error', f"ファイル '{filepath}' を開けませんでした: {e}", exc_info=True)
+            log_message('error', "ファイル '{}' を開けませんでした: {}".format(filepath, e), exc_info=True)
             return False
-    else:
-        log_message('warning', f"ファイル '{filepath}' が見つかりません。")
-        return False
+    log_message('warning', "ファイル '{}' が見つかりません。".format(filepath))
+    return False
 
-# --- ファイル/フォルダ操作関連 ---
-def get_files_in_directory(directory: str) -> list[str]:
-    """
-    ディレクトリ内のすべてのファイルパスを取得する。
-    サブディレクトリは含まない（ディレクトリ直下のファイルのみ）。
 
-    Args:
-        directory (str): 検索対象のディレクトリパス。
-
-    Returns:
-        list[str]: ディレクトリ内のすべてのファイルパスのリスト。
-    """
+def get_files_in_directory(directory: str) -> list:
+    """ディレクトリ直下にあるファイルのパス一覧を返す。"""
     files_list = []
     if not os.path.isdir(directory):
-        log_message('error', f"ディレクトリ '{directory}' が見つかりません。")
+        log_message('error', "ディレクトリ '{}' が見つかりません。".format(directory))
         return []
     try:
-        # os.listdir を使用して、指定されたディレクトリ直下の項目のみを取得
         for item in os.listdir(directory):
             item_path = os.path.join(directory, item)
-            if os.path.isfile(item_path): # ファイルのみを対象とする
+            if os.path.isfile(item_path):
                 files_list.append(item_path)
-        log_message('debug', f"ディレクトリ '{directory}' から {len(files_list)} 個のファイルを取得しました。")
+        log_message('debug', "ディレクトリ '{}' から {} 個のファイルを取得しました。".format(directory, len(files_list)))
     except PermissionError as e:
-        log_message('error', f"ディレクトリ '{directory}' のファイルをリストできませんでした: {e}", exc_info=True)
+        log_message('error', "ディレクトリ '{}' のファイルをリストできませんでした: {}".format(directory, e), exc_info=True)
     except Exception as e:
-        log_message('error', f"ディレクトリ '{directory}' のファイル取得中に予期せぬエラーが発生しました: {e}", exc_info=True)
+        log_message('error', "ディレクトリ '{}' のファイル取得中に予期せぬエラーが発生しました: {}".format(directory, e), exc_info=True)
     return files_list
